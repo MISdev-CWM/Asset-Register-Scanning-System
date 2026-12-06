@@ -9,6 +9,7 @@ import {
   liveregister,
   scannedassets,
   scanhistory,
+  importstaging,
 } from "../lib/collections.js";
 
 const specs = [
@@ -19,6 +20,10 @@ const specs = [
   [liveregister, { department: 1 }, {}],
   [scannedassets, { assetCode: 1 }, { unique: true }],
   [scanhistory, { assetCode: 1 }, { unique: true }],
+  // Chunked imports: rows are read back in file order; abandoned uploads
+  // are removed after an hour.
+  [importstaging, { importId: 1, chunk: 1, seq: 1 }, {}],
+  [importstaging, { createdAt: 1 }, { expireAfterSeconds: 3600 }],
 ];
 
 let exitCode = 0;
