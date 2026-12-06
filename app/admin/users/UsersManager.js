@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Modal from "@/components/Modal";
-import { formatDate, formatTime } from "@/lib/format";
 
 const ROLE_LABEL = { admin: "Admin", scanner: "Scanner" };
 const ROLE_BADGE = {
@@ -83,9 +82,6 @@ export default function UsersManager({ users, currentUserId }) {
               <tr className="bg-slate-50/80 border-b border-slate-200">
                 <th className={`${thClass} text-left px-6`}>Username</th>
                 <th className={`${thClass} text-center px-4`}>Role</th>
-                <th className={`${thClass} text-left px-4 whitespace-nowrap`}>
-                  Created
-                </th>
                 <th className={`${thClass} text-right px-6`}>Actions</th>
               </tr>
             </thead>
@@ -113,20 +109,6 @@ export default function UsersManager({ users, currentUserId }) {
                       >
                         {ROLE_LABEL[user.role]}
                       </span>
-                    </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap">
-                      {user.createdAt ? (
-                        <>
-                          <span className="block text-sm font-semibold text-slate-900">
-                            {formatDate(user.createdAt)}
-                          </span>
-                          <span className="block text-xs text-slate-400 mt-0.5">
-                            {formatTime(user.createdAt)}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="text-sm text-slate-400">—</span>
-                      )}
                     </td>
                     <td className="px-6 py-3.5">
                       <div className="flex justify-end gap-2">
@@ -277,7 +259,6 @@ function UserFormModal({ user, onClose, onDone }) {
               type="password"
               className="input"
               autoComplete="new-password"
-              minLength={8}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -297,7 +278,6 @@ function UserFormModal({ user, onClose, onDone }) {
                 className="input"
                 autoComplete="new-password"
                 required
-                minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
@@ -312,14 +292,10 @@ function UserFormModal({ user, onClose, onDone }) {
                 className="input"
                 autoComplete="new-password"
                 required
-                minLength={8}
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
               />
             </div>
-            <p className="sm:col-span-2 text-sm text-slate-500 -mt-1">
-              At least 8 characters.
-            </p>
           </div>
         )}
       </form>

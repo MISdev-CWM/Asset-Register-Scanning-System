@@ -12,6 +12,9 @@ import {
   validateUsername,
 } from "@/lib/users";
 
+const LAST_ADMIN_DEMOTE = "The last admin can't be changed to scanner.";
+const LAST_ADMIN_DELETE = "You can't delete the last admin.";
+
 async function findTarget(params) {
   const { id } = await params;
   if (!ObjectId.isValid(id)) return null;
@@ -52,17 +55,18 @@ export async function PATCH(request, { params }) {
     }
   }
 
+  let demote = false;
   if (body.role !== undefined) {
     const invalid = validateRole(body.role);
     if (invalid) return jsonError(invalid, 400);
     if (body.role !== user.role) {
       if (user.role === "admin") {
         const admins = await col.countDocuments({ role: "admin" });
-        if (admins <= 1) {
-          return jsonError("The last admin can't be changed to scanner.", 400);
-        }
+        if (admins <= 1) return jsonError(LAST_ADMIN_DEMOTE, 400);
+        demote = true;
+      } else {
+        update.role = body.role;
       }
-      update.role = body.role;
     }
   }
 
@@ -70,6 +74,21 @@ export async function PATCH(request, { params }) {
     const invalid = validatePassword(body.password);
     if (invalid) return jsonError(invalid, 400);
     update.passwordHash = await bcrypt.hash(body.password, 12);
+  }
+
+  // The count above can't stop two admins being demoted at the same moment, so
+  // demote first, re-count, and undo it if no admin is left. This runs before
+  // the other changes so an undo leaves the user exactly as it was.
+  if (demote) {
+    await col.updateOne(
+      { _id: user._id, role: "admin" },
+      { $set: { role: "scanner" } }
+    );
+    if ((await col.countDocuments({ role: "admin" })) === 0) {
+      await col.updateOne({ _id: user._id }, { $set: { role: "admin" } });
+      return jsonError(LAST_ADMIN_DEMOTE, 400);
+    }
+    update.role = "scanner";
   }
 
   if (Object.keys(update).length > 0) {
@@ -99,9 +118,18 @@ export async function DELETE(request, { params }) {
   }
   if (user.role === "admin") {
     const admins = await col.countDocuments({ role: "admin" });
-    if (admins <= 1) return jsonError("You can't delete the last admin.", 400);
+    if (admins <= 1) return jsonError(LAST_ADMIN_DELETE, 400);
   }
 
-  await col.deleteOne({ _id: user._id });
+  // As in PATCH: the count above can't stop two admins being deleted at the
+  // same moment, so delete, re-count, and put the user back if no admin is left.
+  const deleted = await col.findOneAndDelete({ _id: user._id });
+  if (
+    deleted?.role === "admin" &&
+    (await col.countDocuments({ role: "admin" })) === 0
+  ) {
+    await col.insertOne(deleted);
+    return jsonError(LAST_ADMIN_DELETE, 400);
+  }
   return Response.json({ ok: true });
 }

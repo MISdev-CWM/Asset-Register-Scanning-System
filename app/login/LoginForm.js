@@ -35,7 +35,7 @@ export default function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
       {error && (
         <div
           role="alert"
@@ -80,7 +80,6 @@ export default function LoginForm() {
           type="password"
           className="input"
           autoComplete="current-password"
-          
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required

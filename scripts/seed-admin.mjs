@@ -20,9 +20,6 @@ if (!username || !password) {
 if (username.length < 3 || username.length > 32) {
   fail("ADMIN_USERNAME must be 3–32 characters.");
 }
-if (password.length < 8) {
-  fail("ADMIN_PASSWORD must be at least 8 characters.");
-}
 
 let exitCode = 0;
 try {
