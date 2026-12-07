@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Modal from "@/components/Modal";
 import { formatDate, formatTime } from "@/lib/format";
+import ExportModal from "./ExportModal";
 
 // initial is page 1 from the server ({ rows, page, totalPages, totalRows, stats }). After an import, router.refresh() sends a new page 1, and the table goes back to it. 
 // Other pages load from /api/assets/records.
@@ -105,9 +106,10 @@ function ScanDatesModal({ row, onClose }) {
 export default function AssetRecords({ initial, hasMaster }) {
   const [data, setData] = useState(initial);
   const [shownInitial, setShownInitial] = useState(initial);
-  const [loading, setLoading] = useState(null); // "previous" | "next"
+  const [loading, setLoading] = useState(null); // "previous" and "next" buttons
   const [error, setError] = useState("");
   const [historyRow, setHistoryRow] = useState(null);
+  const [exporting, setExporting] = useState(false); // Export modal open
   const panelRef = useRef(null);
   const requestRef = useRef(0); // ignores replies to older requests
 
@@ -159,6 +161,7 @@ export default function AssetRecords({ initial, hasMaster }) {
             type="button"
             className="btn-primary px-3 py-1.5 text-sm"
             disabled={!hasMaster}
+            onClick={() => setExporting(true)}
           >
             Export Excel
           </button>
@@ -265,6 +268,7 @@ export default function AssetRecords({ initial, hasMaster }) {
       {historyRow && (
         <ScanDatesModal row={historyRow} onClose={() => setHistoryRow(null)} />
       )}
+      {exporting && <ExportModal onClose={() => setExporting(false)} />}
     </div>
   );
 }

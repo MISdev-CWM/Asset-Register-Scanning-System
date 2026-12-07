@@ -4,20 +4,22 @@ import { useEffect } from "react";
 
 // Modal from docs/STYLE_GUIDE.md section 9.
 // maxWidth: "max-w-md" (confirmations), "max-w-lg"/"max-w-xl" (small forms), "max-w-2xl".
+// closeDisabled: true while work is running; disables Close and Escape.
 export default function Modal({
   title,
   onClose,
   children,
   footer,
   maxWidth = "max-w-lg",
+  closeDisabled = false,
 }) {
   useEffect(() => {
     function onKey(e) {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape" && !closeDisabled) onClose();
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, closeDisabled]);
 
   return (
     <div
@@ -36,6 +38,7 @@ export default function Modal({
           <button
             type="button"
             onClick={onClose}
+            disabled={closeDisabled}
             className="btn-secondary px-3 py-1.5 text-sm"
           >
             Close
