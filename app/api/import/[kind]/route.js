@@ -122,10 +122,11 @@ async function replaceCollection(kind, rows) {
     await session.withTransaction(
       async () => {
         await target.deleteMany({}, { session });
-        // Copies, because insertMany adds an _id to each object it's given,
-        // and withTransaction may run this function more than once.
+        // Each row's _id is its position in the file (1, 2, 3, ...), so the
+        // Asset Records table can list rows in file order by sorting on _id.
+        // Copies, because withTransaction may run this function more than once.
         await target.insertMany(
-          rows.map((row) => ({ ...row })),
+          rows.map((row, i) => ({ _id: i + 1, ...row })),
           { session }
         );
         await info.updateOne(

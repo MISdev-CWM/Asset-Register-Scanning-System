@@ -1,0 +1,270 @@
+"use client";
+
+import { useRef, useState } from "react";
+import Modal from "@/components/Modal";
+import { formatDate, formatTime } from "@/lib/format";
+
+// initial is page 1 from the server ({ rows, page, totalPages, totalRows, stats }). After an import, router.refresh() sends a new page 1, and the table goes back to it. 
+// Other pages load from /api/assets/records.
+
+
+const count = (n) => n.toLocaleString("en-US");
+
+const STATUS_BADGE = {
+  ACTIVE: "bg-emerald-50 text-emerald-700",
+  INACTIVE: "bg-slate-100 text-slate-500",
+};
+
+const COLUMNS = [
+  { label: "STATUS", className: "pl-6 pr-4 text-center" },
+  { label: "Asset Code" },
+  { label: "Asset Name" },
+  { label: "Asset Type" },
+  { label: "Department" },
+  { label: "Plant" },
+  { label: "Division" },
+  { label: "Date of Last Scan" },
+];
+
+function StatTile({ label, value }) {
+  return (
+    <div className="card">
+      <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+        {label}
+      </p>
+      <p className="text-2xl font-bold text-slate-900 mt-0.5">{count(value)}</p>
+    </div>
+  );
+}
+
+function Status({ status }) {
+  if (!status) return <span className="text-xs text-slate-400">NULL</span>;
+  return (
+    <span
+      className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_BADGE[status]}`}
+    >
+      {status}
+    </span>
+  );
+}
+
+function DateTime({ value }) {
+  return (
+    <>
+      <span className="block text-sm font-semibold text-slate-900">
+        {formatDate(value)}
+      </span>
+      <span className="block text-xs text-slate-400 mt-0.5">
+        {formatTime(value)}
+      </span>
+    </>
+  );
+}
+
+function EmptyState() {
+  return (
+    <div className="px-6 py-12 text-center">
+      <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3">
+        <svg
+          className="w-5 h-5 text-slate-400"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <path d="M14 2v6h6" />
+        </svg>
+      </div>
+      <p className="text-sm text-slate-700">
+        No asset master file has been imported.
+      </p>
+    </div>
+  );
+}
+
+function ScanDatesModal({ row, onClose }) {
+  const dates = [...row.scanDates].reverse(); // stores oldest first
+  return (
+    <Modal title={row.assetCode} maxWidth="max-w-md" onClose={onClose}>
+      <ul className="divide-y divide-slate-100">
+        {dates.map((date, i) => (
+          <li key={`${date}-${i}`} className="py-2.5 first:pt-0 last:pb-0">
+            <DateTime value={date} />
+          </li>
+        ))}
+      </ul>
+    </Modal>
+  );
+}
+
+// hasMaster is false when no SAP Asset Master has been imported.
+export default function AssetRecords({ initial, hasMaster }) {
+  const [data, setData] = useState(initial);
+  const [shownInitial, setShownInitial] = useState(initial);
+  const [loading, setLoading] = useState(null); // "previous" | "next"
+  const [error, setError] = useState("");
+  const [historyRow, setHistoryRow] = useState(null);
+  const panelRef = useRef(null);
+  const requestRef = useRef(0); // ignores replies to older requests
+
+  // A refresh after an import brings a new page 1: show it.
+  if (initial !== shownInitial) {
+    setShownInitial(initial);
+    setData(initial);
+    setLoading(null);
+    setError("");
+    setHistoryRow(null);
+  }
+
+  async function goTo(page, which) {
+    const request = ++requestRef.current;
+    setLoading(which);
+    setError("");
+    try {
+      const res = await fetch(`/api/assets/records?page=${page}&include=history`);
+      const body = await res.json().catch(() => ({}));
+      if (request !== requestRef.current) return;
+      if (!res.ok) {
+        throw new Error(body.error || "Something went wrong. Please try again.");
+      }
+      setData(body);
+      panelRef.current?.scrollIntoView({ block: "start" });
+    } catch (err) {
+      if (request === requestRef.current) setError(err.message);
+    } finally {
+      if (request === requestRef.current) setLoading(null);
+    }
+  }
+
+  const { rows, page, totalPages, stats } = data;
+
+  return (
+    <div className="space-y-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <StatTile label="Total Assets" value={stats.totalAssets} />
+        <StatTile label="Active Assets" value={stats.activeAssets} />
+      </div>
+
+      <div
+        ref={panelRef}
+        className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-24"
+      >
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+          <h3 className="text-lg font-semibold text-slate-900">Asset Records</h3>
+          <button
+            type="button"
+            className="btn-primary px-3 py-1.5 text-sm"
+            disabled={!hasMaster}
+          >
+            Export Excel
+          </button>
+        </div>
+
+        {!hasMaster ? (
+          <EmptyState />
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className={`w-full ${loading ? "opacity-60" : ""}`}>
+                <thead>
+                  <tr className="bg-slate-50/80 border-b border-slate-200">
+                    {COLUMNS.map(({ label, className = "px-4 text-left" }) => (
+                      <th
+                        key={label}
+                        className={`${className} text-xs font-semibold text-slate-500 uppercase tracking-wider py-3 whitespace-nowrap`}
+                      >
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {rows.map((row, idx) => (
+                    <tr
+                      key={row.assetCode}
+                      className={`hover:bg-indigo-50/20 transition-colors duration-100 ${idx % 2 ? "bg-slate-50/40" : ""}`}
+                    >
+                      <td className="pl-6 pr-4 py-3.5 text-center">
+                        <Status status={row.status} />
+                      </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md text-xs font-mono font-semibold">
+                          {row.assetCode}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3.5 text-sm text-slate-700">
+                        {row.assetName}
+                      </td>
+                      <td className="px-4 py-3.5 text-sm text-slate-700">
+                        {row.assetType}
+                      </td>
+                      <td className="px-4 py-3.5 text-sm text-slate-700">
+                        {row.department}
+                      </td>
+                      <td className="px-4 py-3.5 text-sm text-slate-700">
+                        {row.plant}
+                      </td>
+                      <td className="px-4 py-3.5 text-sm text-slate-700">
+                        {row.division}
+                      </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        {row.lastScan ? (
+                          <button
+                            type="button"
+                            className="text-left rounded-md hover:underline focus:outline-none focus:ring-2 focus:ring-brand-500"
+                            onClick={() => setHistoryRow(row)}
+                          >
+                            <DateTime value={row.lastScan} />
+                          </button>
+                        ) : (
+                          <span className="text-sm text-slate-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-slate-100">
+              <p className="text-sm text-slate-500">
+                Page {count(page)} of {count(totalPages)}
+              </p>
+              {error && (
+                <p role="alert" className="text-sm text-red-700">
+                  {error}
+                </p>
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  className="btn-secondary px-3 py-1.5 text-sm"
+                  disabled={page <= 1 || Boolean(loading)}
+                  onClick={() => goTo(page - 1, "previous")}
+                >
+                  {loading === "previous" ? "Loading..." : "Previous"}
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary px-3 py-1.5 text-sm"
+                  disabled={page >= totalPages || Boolean(loading)}
+                  onClick={() => goTo(page + 1, "next")}
+                >
+                  {loading === "next" ? "Loading..." : "Next"}
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      {historyRow && (
+        <ScanDatesModal row={historyRow} onClose={() => setHistoryRow(null)} />
+      )}
+    </div>
+  );
+}

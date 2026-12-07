@@ -33,8 +33,6 @@ async function post(url, body) {
   return data;
 }
 
-// One request if the JSON is 4 MB or less; otherwise chunks of 2,000 rows,
-// sent one after another. Returns the number of rows imported.
 async function upload(kind, rows, onProgress) {
   const url = `/api/import/${kind}`;
   const whole = JSON.stringify({ rows });
@@ -85,8 +83,8 @@ function Notes({ notes }) {
   );
 }
 
-// lastImport is { count, importedAt } from the page. importedAt is null when
-// nothing has been imported, or the import came before dates were recorded.
+// lastImport is { count, importedAt } from the page. 
+// importedAt is null when nothing has been imported, or the import came before dates were recorded.
 // Returns the lines to show under the card's description (none if nothing
 // has been imported).
 function lastImportLines({ count: total, importedAt }) {

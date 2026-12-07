@@ -2,7 +2,9 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { getDb } from "@/lib/mongodb";
 import { COLLECTIONS, importinfo } from "@/lib/collections";
+import { getAssetRecords } from "@/lib/assetRecords";
 import ImportCard from "./ImportCard";
+import AssetRecords from "./AssetRecords";
 
 export const metadata = {
   title: "Asset Master | CWM Asset Register",
@@ -34,17 +36,21 @@ async function loadLastImports() {
   );
 }
 
-// Asset Master page, docs/SPEC.md 6.3. Built so far: the two file imports,
-// each showing its last import.
-// Still to come: the stat tiles, the Asset Records table and Export Excel.
+// Asset Master page, docs/SPEC.md 6.3: the two file imports (each showing its
+// last import), the stat tiles and the Asset Records table (page 1 here; other
+// pages load from /api/assets/records).
+// Still to come: Export Excel.
 // ImportCard calls router.refresh() after an import, so the page reloads this
-// data straight away.
+// data straight away and the table goes back to page 1.
 export default async function AssetsPage() {
   // getSession() reads cookies, so this page renders live on every request.
   const session = await getSession();
   if (!session || session.role !== "admin") redirect("/login");
 
-  const lastImports = await loadLastImports();
+  const [lastImports, records] = await Promise.all([
+    loadLastImports(),
+    getAssetRecords(1, { includeHistory: true }),
+  ]);
 
   return (
     <div className="space-y-8">
@@ -54,6 +60,10 @@ export default async function AssetsPage() {
           <ImportCard key={kind} kind={kind} lastImport={lastImports[kind]} />
         ))}
       </div>
+      <AssetRecords
+        initial={records}
+        hasMaster={lastImports.assetmaster.count > 0}
+      />
     </div>
   );
 }
