@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Modal from "@/components/Modal";
 import { IMPORT_KINDS } from "@/lib/columns";
 import { CHUNK_ROWS, NO_ASSETS, readWorkbook } from "@/lib/importRows";
+import { formatDate, formatTime } from "@/lib/format";
 
 // Vercel rejects request bodies over 4.5 MB, so anything over 4 MB is sent in chunks.
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
@@ -84,10 +85,23 @@ function Notes({ notes }) {
   );
 }
 
-export default function ImportCard({ kind }) {
+// lastImport is { count, importedAt } from the page. importedAt is null when
+// nothing has been imported, or the import came before dates were recorded.
+// Returns the lines to show under the card's description (none if nothing
+// has been imported).
+function lastImportLines({ count: total, importedAt }) {
+  if (!importedAt && total === 0) return [];
+  const when = importedAt
+    ? `${formatDate(importedAt)}, ${formatTime(importedAt)}`
+    : "Date not recorded";
+  return [`Last imported: ${when}`, `No. of imported assets: ${count(total)}`];
+}
+
+export default function ImportCard({ kind, lastImport }) {
   const router = useRouter();
   const { label } = IMPORT_KINDS[kind];
   const inputId = `import-${kind}`;
+  const lastLines = lastImportLines(lastImport);
 
   const [file, setFile] = useState(null);
   const [inputKey, setInputKey] = useState(0); // changing it clears the input
@@ -150,6 +164,13 @@ export default function ImportCard({ kind }) {
         <p className="text-sm text-slate-500 mt-1">
           Excel file (.xlsx). Importing replaces all existing {label} records.
         </p>
+        {lastLines.length > 0 && (
+          <div className="text-sm font-medium text-[#1C7D6B] mt-2 space-y-0.5">
+            {lastLines.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        )}
       </div>
 
       <div>
@@ -157,7 +178,7 @@ export default function ImportCard({ kind }) {
           htmlFor={inputId}
           className="block text-sm font-medium text-slate-700 mb-1.5"
         >
-          File
+          Import File
         </label>
         <input
           key={inputKey}

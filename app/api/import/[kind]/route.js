@@ -109,9 +109,14 @@ async function receiveChunk(kind, body) {
 
 // Deletes every document in the collection and inserts the new rows, all in
 // one transaction. The driver splits a large insertMany into batches itself.
+// The import date is saved in importinfo in the same transaction, so it's
+// only recorded if the import succeeds.
 async function replaceCollection(kind, rows) {
   const client = await getClient();
-  const target = (await getDb()).collection(COLLECTIONS[kind]);
+  const db = await getDb();
+  const target = db.collection(COLLECTIONS[kind]);
+  const info = db.collection(COLLECTIONS.importinfo);
+  const importedAt = new Date();
   const session = client.startSession();
   try {
     await session.withTransaction(
@@ -122,6 +127,11 @@ async function replaceCollection(kind, rows) {
         await target.insertMany(
           rows.map((row) => ({ ...row })),
           { session }
+        );
+        await info.updateOne(
+          { _id: kind },
+          { $set: { importedAt } },
+          { upsert: true, session }
         );
       },
       { writeConcern: { w: "majority" } }
