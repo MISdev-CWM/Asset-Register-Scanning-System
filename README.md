@@ -1,36 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Asset Register
 
-## Getting Started
+## Running it on your PC
 
-First, run the development server:
+1. Install [Node.js](https://nodejs.org) (version 24 works).
+2. Install the packages:
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+   ```bash
+   npm install
+   ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+   This needs internet access to `cdn.sheetjs.com`, where the SheetJS package is downloaded from.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+3. Copy `.env.example` to a new file named `.env.local`:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```bash
+   cp .env.example .env.local
+   ```
 
-## Learn More
+   On Windows PowerShell: `Copy-Item .env.example .env.local`. The app reads `.env.local`, not `.env.example`.
 
-To learn more about Next.js, take a look at the following resources:
+4. Start the app:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   ```bash
+   npm run dev
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   Open [http://localhost:3000](http://localhost:3000) and sign in with your existing account.
 
-## Deploy on Vercel
+The app uses the shared MongoDB Atlas database, which is also the live data. Anything you import, change or delete while running it locally changes the real data.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Commands
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `npm run dev`: start the development server
+- `npm run build`: production build
+- `npm start`: run the production build
+- `npm run lint`: ESLint
