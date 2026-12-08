@@ -8,10 +8,9 @@ import {
   signSession,
 } from "@/lib/session";
 
-// POST /api/scanner/department  { department }
-// Saves the scanner's department in the session cookie (docs/SPEC.md 7.1), so
-// it survives a page refresh. The department must be one listed in assetmaster.
-// A scanner can't change department without logging out (docs/SPEC.md 9).
+
+// Saves the scanner's department in the session cookie so it survives a page refresh. The department must be one listed in assetmaster.
+// A scanner can't change department without logging out.
 // Response: { redirect: "/scanner/scan" }.
 export async function POST(request) {
   const { session, error } = await requireRole("scanner");

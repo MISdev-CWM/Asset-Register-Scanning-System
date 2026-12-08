@@ -2,10 +2,7 @@ import { requireRole } from "@/lib/auth";
 import { jsonError } from "@/lib/api";
 import { getAssetRecords } from "@/lib/assetRecords";
 
-// GET /api/assets/records?page=N[&include=history]
-// One page (1,000 rows) of the Asset Records table, docs/SPEC.md 6.3.
-// Response: { rows, page, totalPages, totalRows, stats }. Each row has status
-// and lastScan, plus scanDates (oldest first) with include=history.
+// One page (1,000 rows) of the Asset Records table.
 // A page past the end returns the last page.
 export async function GET(request) {
   const { error } = await requireRole("admin");

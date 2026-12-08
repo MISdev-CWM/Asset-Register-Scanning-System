@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import LogoutButton from "@/components/LogoutButton";
 import Modal from "@/components/Modal";
 
@@ -34,17 +35,26 @@ async function postJson(url, body) {
   return { ok: res.ok, data };
 }
 
-// The scanning page, docs/SPEC.md 7.2 and 7.3. CLEAR's action is still to come.
+// The scanning page, docs/SPEC.md 7.2, 7.3 and 7.4.
 // assets: this department's liveregister rows from the server. Scans confirmed
 // here are added to `confirmed`, so a row turns "Success" and the Scanned tile
 // goes up straight away without reloading every row.
 export default function ScanScreen({ department, assets }) {
+  const router = useRouter();
   const [confirmed, setConfirmed] = useState(() => new Set());
-  // null, or { kind: "found", asset } | { kind: "notFound" } | { kind: "error", message }
+  // After CLEAR: the assets list that was on screen then. While it's still
+  // the current list, its "scanned" values are out of date and are ignored,
+  // so every row shows Pending until router.refresh() brings a new list.
+  const [clearedList, setClearedList] = useState(null);
+  // null, or { kind: "found", asset } | { kind: "notFound" }
+  // | { kind: "error", message } | { kind: "clear" }
   const [modal, setModal] = useState(null);
   const [lookingUp, setLookingUp] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState("");
+  const [clearing, setClearing] = useState(false);
+  const [clearError, setClearError] = useState("");
+  const [clearMessage, setClearMessage] = useState("");
 
   // busy: a code is being handled (looked up, or its modal is open). A ref,
   // so a second read in the same moment is ignored before React re-renders.
@@ -52,11 +62,12 @@ export default function ScanScreen({ department, assets }) {
   // The last code read, and when; or when scanning resumed after it.
   const lastRead = useRef({ code: null, at: 0 });
 
-  const rows = assets.map((asset) =>
-    !asset.scanned && confirmed.has(asset.assetCode)
-      ? { ...asset, scanned: true }
-      : asset
-  );
+  const serverScans = clearedList !== assets;
+  const rows = assets.map((asset) => {
+    const scanned =
+      (serverScans && asset.scanned) || confirmed.has(asset.assetCode);
+    return scanned === asset.scanned ? asset : { ...asset, scanned };
+  });
   const total = rows.length;
   const scanned = rows.filter((asset) => asset.scanned).length;
 
@@ -118,11 +129,52 @@ export default function ScanScreen({ department, assets }) {
         return;
       }
       setConfirmed((prev) => new Set(prev).add(data.assetCode));
+      setClearMessage("");
       resume();
     } catch {
       setConfirmError(NO_CONNECTION);
     } finally {
       setConfirming(false);
+    }
+  }
+
+  // CLEAR opens its confirmation. Scanning is paused while it's open (busy),
+  // and a click while a code is being looked up is ignored.
+  function openClear() {
+    if (busy.current) return;
+    busy.current = true;
+    setClearError("");
+    setClearMessage("");
+    setModal({ kind: "clear" });
+  }
+
+  function closeClear() {
+    setClearError("");
+    resume();
+  }
+
+  async function confirmClear() {
+    setClearing(true);
+    setClearError("");
+    try {
+      // No body: the server takes the department from the session.
+      const { ok, data } = await postJson("/api/scanner/clear", {});
+      if (!ok) {
+        setClearError(data.error || "Could not save the scans. Please try again.");
+        return;
+      }
+      setConfirmed(new Set());
+      setClearedList(assets);
+      const saved = Number(data.saved) || 0;
+      setClearMessage(
+        `${saved.toLocaleString("en-US")} ${saved === 1 ? "scan" : "scans"} saved.`
+      );
+      resume();
+      router.refresh();
+    } catch {
+      setClearError(NO_CONNECTION);
+    } finally {
+      setClearing(false);
     }
   }
 
@@ -221,8 +273,21 @@ export default function ScanScreen({ department, assets }) {
           )}
         </div>
 
+        {clearMessage && (
+          <div
+            role="status"
+            className="bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm rounded-lg px-4 py-3"
+          >
+            {clearMessage}
+          </div>
+        )}
+
         {/* Always enabled, even with nothing scanned (overrides docs/SPEC.md 7.4; see CLAUDE.md). */}
-        <button type="button" className="btn-primary w-full py-3 text-base">
+        <button
+          type="button"
+          className="btn-primary w-full py-3 text-base"
+          onClick={openClear}
+        >
           CLEAR
         </button>
       </main>
@@ -285,6 +350,50 @@ export default function ScanScreen({ department, assets }) {
                 </dd>
               </div>
             </dl>
+          </div>
+        </Modal>
+      )}
+
+      {modal?.kind === "clear" && (
+        <Modal
+          title="Clear Scans"
+          maxWidth="max-w-md"
+          onClose={closeClear}
+          closeDisabled={clearing}
+          footer={
+            <>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={closeClear}
+                disabled={clearing}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={confirmClear}
+                disabled={clearing}
+              >
+                {clearing ? "Saving..." : "Confirm"}
+              </button>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            {clearError && (
+              <div
+                role="alert"
+                className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2"
+              >
+                {clearError}
+              </div>
+            )}
+            <p className="text-sm text-slate-700">
+              Have you scanned everything? Pressing Confirm resets everything so
+              make sure all assets have been scanned.
+            </p>
           </div>
         </Modal>
       )}

@@ -9,9 +9,7 @@ import {
   fetchAllRecords,
 } from "@/lib/exportRecords";
 
-// "Export Excel" modal, docs/SPEC.md 6.3. Reads every page of
-// /api/assets/records in turn, then builds and downloads the .xlsx in the
-// browser. If any request fails, nothing is downloaded.
+// Builds and downloads the .xlsx in the browser. If any request fails, nothing is downloaded.
 
 const count = (n) => n.toLocaleString("en-US");
 

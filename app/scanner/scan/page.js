@@ -8,8 +8,7 @@ export const metadata = {
   title: "Scan Asset | CWM Asset Register",
 };
 
-// Scanning page, docs/SPEC.md 7.2 and 7.3. The department comes from the session.
-// Still to come: CLEAR (7.4).
+
 export default async function ScanPage() {
   // getSession() reads cookies, so this page renders live on every request.
   const session = await getSession();

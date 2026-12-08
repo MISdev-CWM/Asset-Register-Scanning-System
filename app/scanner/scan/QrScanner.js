@@ -3,18 +3,14 @@
 import { useState } from "react";
 import { Scanner, setZXingModuleOverrides } from "@yudiel/react-qr-scanner";
 
-// Browsers without a built-in BarcodeDetector (iOS Safari) decode with
-// zxing-wasm. Load its WASM file from this site (public/zxing-wasm/, copied by
-// scripts/copy-zxing-wasm.mjs) instead of the jsDelivr CDN.
+// Browsers without a built-in BarcodeDetector (iOS Safari) decode with zxing-wasm. Load its WASM file from this site (public/zxing-wasm/, copied by scripts/copy-zxing-wasm.mjs) instead of the jsDelivr CDN.
 setZXingModuleOverrides({
   locateFile: (path, prefix) =>
     path.endsWith(".wasm") ? `/zxing-wasm/${path}` : prefix + path,
 });
 
-// Rear camera preferred; QR codes only (docs/SPEC.md 7.2, 7.3).
-// The library's default size has min: 640 for width and height, which a
-// 640x480 camera fails with "no camera". Keep its preferred size, without
-// the minimum, so any camera works.
+
+// The library's default size has min: 640 for width and height.  Keep its preferred size so any camera works.
 const CONSTRAINTS = {
   facingMode: "environment",
   width: { ideal: 720 },

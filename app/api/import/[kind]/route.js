@@ -4,16 +4,11 @@ import { COLLECTIONS, importstaging } from "@/lib/collections";
 import { jsonError, readJson } from "@/lib/api";
 import { CHUNK_ROWS, checkRows, isImportKind } from "@/lib/importRows";
 
-// POST /api/import/assetmaster and POST /api/import/liveregister
-// See docs/SPEC.md 6.3, "Importing files". An import replaces the whole
-// collection inside one transaction, so a failed import leaves the old data.
-//
-// Small files, in one request:   { rows }
-// Large files (JSON over 4 MB), in order, one chunk at a time:
-//   { importId, chunk, totalChunks, totalRows, rows }   chunk is 0-based
-// Chunks are kept in importstaging and swapped in when the last one arrives.
-//
-// Response: { imported } after the import, or { received } for earlier chunks.
+// An import replaces the whole collection inside one transaction, so a failed import leaves the old data.
+
+
+// Large files (JSON over 4 MB), in order, one chunk at a time.  Chunks are kept in importstaging and swapped in when the last one arrives.
+
 
 const IMPORT_ID = /^[0-9a-f-]{36}$/i;
 

@@ -2,16 +2,13 @@
 
 import { useEffect } from "react";
 
-// Modal from docs/STYLE_GUIDE.md section 9.
-// maxWidth: "max-w-md" (confirmations), "max-w-lg"/"max-w-xl" (small forms), "max-w-2xl".
-// closeDisabled: true while work is running; disables Close and Escape.
 export default function Modal({
   title,
   onClose,
   children,
   footer,
   maxWidth = "max-w-lg",
-  closeDisabled = false,
+  closeDisabled = false, //true while work is running; disables Close and Escape.
 }) {
   useEffect(() => {
     function onKey(e) {
