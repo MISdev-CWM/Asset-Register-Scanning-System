@@ -1,6 +1,6 @@
 # Asset Register
 
-## Running it on your PC
+## How to get it Running
 
 1. Install [Node.js](https://nodejs.org) (version 24 works).
 2. Install the packages:
