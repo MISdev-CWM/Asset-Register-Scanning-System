@@ -5,11 +5,11 @@ import { getDepartmentAssets } from "@/lib/scanner";
 import ScanScreen from "./ScanScreen";
 
 export const metadata = {
-  title: "Scan | CWM Asset Register",
+  title: "Scan Asset | CWM Asset Register",
 };
 
-// Scanning page, docs/SPEC.md 7.2. The department comes from the session.
-// Still to come: the QR scanner (7.3) and CLEAR (7.4).
+// Scanning page, docs/SPEC.md 7.2 and 7.3. The department comes from the session.
+// Still to come: CLEAR (7.4).
 export default async function ScanPage() {
   // getSession() reads cookies, so this page renders live on every request.
   const session = await getSession();
@@ -17,7 +17,7 @@ export default async function ScanPage() {
   if (session.role !== "scanner") redirect(HOME_BY_ROLE[session.role]);
   if (!session.department) redirect("/scanner/department");
 
-  const data = await getDepartmentAssets(session.department);
+  const assets = await getDepartmentAssets(session.department);
 
-  return <ScanScreen department={session.department} {...data} />;
+  return <ScanScreen department={session.department} assets={assets} />;
 }

@@ -4,13 +4,17 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:https": "node scripts/dev-https.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "db:indexes": "node --env-file=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/setup-indexes.mjs",
-    "db:seed": "node --env-file=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed-admin.mjs"
+    "db:seed": "node --env-file=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed-admin.mjs",
+    "copy:zxing": "node scripts/copy-zxing-wasm.mjs",
+    "postinstall": "node scripts/copy-zxing-wasm.mjs"
   },
   "dependencies": {
+    "@yudiel/react-qr-scanner": "^2.6.0",
     "bcryptjs": "^3.0.3",
     "exceljs": "^4.4.0",
     "jose": "^6.2.19",

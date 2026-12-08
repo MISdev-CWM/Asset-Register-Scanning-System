@@ -7,12 +7,10 @@ import LogoutButton from "@/components/LogoutButton";
 import DepartmentForm from "./DepartmentForm";
 
 export const metadata = {
-  title: "Department | CWM Asset Register",
+  title: "Choose Department | CWM Asset Register",
 };
 
-// Department selection, docs/SPEC.md 7.1. Shown straight after login.
-// A scanner who already chose a department goes on to the scanning page: they
-// can't change department without logging out (docs/SPEC.md 9).
+
 export default async function DepartmentPage() {
   // getSession() reads cookies, so this page renders live on every request.
   const session = await getSession();

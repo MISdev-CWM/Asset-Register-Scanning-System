@@ -12,7 +12,7 @@ export default function DepartmentForm({ departments }) {
   if (departments.length === 0) {
     return (
       <p className="text-sm text-slate-500 text-center">
-        No departments available. Ask an admin to import the SAP Asset Master.
+        No departments available.
       </p>
     );
   }
@@ -43,7 +43,7 @@ export default function DepartmentForm({ departments }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+    <form onSubmit={handleSubmit} className="space-y-5">
       {error && (
         <div
           role="alert"

@@ -1,13 +1,131 @@
 "use client";
 
+import { useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import LogoutButton from "@/components/LogoutButton";
+import Modal from "@/components/Modal";
+
+// The camera only exists in the browser, so the scanner isn't server-rendered.
+const QrScanner = dynamic(() => import("./QrScanner"), {
+  ssr: false,
+  loading: () => (
+    <div className="aspect-square w-full rounded-xl bg-slate-900 shadow-sm" />
+  ),
+});
 
 const BADGE =
   "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold";
+const FIELD_LABEL =
+  "text-xs font-semibold text-slate-500 uppercase tracking-wider";
 
-// The scanning page's layout, docs/SPEC.md 7.2. The QR scanner and CLEAR's
-// action are still to come.
-export default function ScanScreen({ department, assets, total, scanned }) {
+// The same code read again within this time is ignored (docs/SPEC.md 7.3).
+const REPEAT_MS = 3000;
+
+const NO_CONNECTION =
+  "Could not reach the server. Check your connection and try again.";
+
+async function postJson(url, body) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  return { ok: res.ok, data };
+}
+
+// The scanning page, docs/SPEC.md 7.2 and 7.3. CLEAR's action is still to come.
+// assets: this department's liveregister rows from the server. Scans confirmed
+// here are added to `confirmed`, so a row turns "Success" and the Scanned tile
+// goes up straight away without reloading every row.
+export default function ScanScreen({ department, assets }) {
+  const [confirmed, setConfirmed] = useState(() => new Set());
+  // null, or { kind: "found", asset } | { kind: "notFound" } | { kind: "error", message }
+  const [modal, setModal] = useState(null);
+  const [lookingUp, setLookingUp] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [confirmError, setConfirmError] = useState("");
+
+  // busy: a code is being handled (looked up, or its modal is open). A ref,
+  // so a second read in the same moment is ignored before React re-renders.
+  const busy = useRef(false);
+  // The last code read, and when; or when scanning resumed after it.
+  const lastRead = useRef({ code: null, at: 0 });
+
+  const rows = assets.map((asset) =>
+    !asset.scanned && confirmed.has(asset.assetCode)
+      ? { ...asset, scanned: true }
+      : asset
+  );
+  const total = rows.length;
+  const scanned = rows.filter((asset) => asset.scanned).length;
+
+  async function handleCode(rawValue) {
+    if (busy.current) return;
+    const code = rawValue.trim();
+    const now = Date.now();
+    if (code === lastRead.current.code && now - lastRead.current.at < REPEAT_MS) {
+      return;
+    }
+    lastRead.current = { code, at: now };
+    busy.current = true;
+
+    if (!code) {
+      setModal({ kind: "notFound" });
+      return;
+    }
+    setLookingUp(true);
+    try {
+      const { ok, data } = await postJson("/api/scanner/lookup", {
+        assetCode: code,
+      });
+      if (!ok) {
+        setModal({
+          kind: "error",
+          message: data.error || "Could not look up the asset. Please try again.",
+        });
+      } else if (data.found) {
+        setModal({ kind: "found", asset: data.asset });
+      } else {
+        setModal({ kind: "notFound" });
+      }
+    } catch {
+      setModal({ kind: "error", message: NO_CONNECTION });
+    } finally {
+      setLookingUp(false);
+    }
+  }
+
+  // Close the modal and scan again. The 3-second window for the same code
+  // starts again now, so a QR code still in front of the camera doesn't
+  // reopen the modal straight away.
+  function resume() {
+    lastRead.current = { ...lastRead.current, at: Date.now() };
+    busy.current = false;
+    setConfirmError("");
+    setModal(null);
+  }
+
+  async function confirmAsset(asset) {
+    setConfirming(true);
+    setConfirmError("");
+    try {
+      const { ok, data } = await postJson("/api/scanner/confirm", {
+        assetCode: asset.assetCode,
+      });
+      if (!ok) {
+        setConfirmError(data.error || "Could not save the scan. Please try again.");
+        return;
+      }
+      setConfirmed((prev) => new Set(prev).add(data.assetCode));
+      resume();
+    } catch {
+      setConfirmError(NO_CONNECTION);
+    } finally {
+      setConfirming(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
@@ -28,28 +146,7 @@ export default function ScanScreen({ department, assets, total, scanned }) {
       </header>
 
       <main className="max-w-xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        <div className="aspect-square w-full rounded-xl border-2 border-dashed border-slate-300 bg-white flex flex-col items-center justify-center gap-3 text-slate-400">
-          <svg
-            className="w-12 h-12"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={1.5}
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 3.75 9.375v-4.5ZM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 0 1-1.125-1.125v-4.5ZM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 13.5 9.375v-4.5Z"
-            />
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              d="M6.75 6.75h.75v.75h-.75v-.75ZM6.75 16.5h.75v.75h-.75v-.75ZM16.5 6.75h.75v.75h-.75v-.75ZM13.5 13.5h.75v.75h-.75v-.75ZM13.5 19.5h.75v.75h-.75v-.75ZM19.5 13.5h.75v.75h-.75v-.75ZM19.5 19.5h.75v.75h-.75v-.75ZM16.5 16.5h.75v.75h-.75v-.75Z"
-            />
-          </svg>
-          <p className="text-sm">QR scanner</p>
-        </div>
+        <QrScanner paused={lookingUp || modal !== null} onCode={handleCode} />
 
         <div className="grid grid-cols-2 gap-4">
           <div className="card">
@@ -71,7 +168,7 @@ export default function ScanScreen({ department, assets, total, scanned }) {
         </div>
 
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          {assets.length === 0 ? (
+          {rows.length === 0 ? (
             <p className="px-6 py-10 text-center text-sm text-slate-500">
               No assets for this department.
             </p>
@@ -92,7 +189,7 @@ export default function ScanScreen({ department, assets, total, scanned }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {assets.map((asset, idx) => (
+                  {rows.map((asset, idx) => (
                     <tr
                       key={asset.id}
                       className={`hover:bg-indigo-50/20 transition-colors duration-100 ${idx % 2 ? "bg-slate-50/40" : ""}`}
@@ -124,14 +221,92 @@ export default function ScanScreen({ department, assets, total, scanned }) {
           )}
         </div>
 
-        <button
-          type="button"
-          className="btn-primary w-full py-3 text-base"
-          disabled={scanned === 0}
-        >
+        {/* Always enabled, even with nothing scanned (overrides docs/SPEC.md 7.4; see CLAUDE.md). */}
+        <button type="button" className="btn-primary w-full py-3 text-base">
           CLEAR
         </button>
       </main>
+
+      {modal?.kind === "found" && (
+        <Modal
+          title="Asset Found"
+          maxWidth="max-w-md"
+          onClose={resume}
+          closeDisabled={confirming}
+          footer={
+            <>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={resume}
+                disabled={confirming}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => confirmAsset(modal.asset)}
+                disabled={confirming}
+              >
+                {confirming ? "Confirming..." : "Confirm Asset"}
+              </button>
+            </>
+          }
+        >
+          <div className="space-y-5">
+            {confirmError && (
+              <div
+                role="alert"
+                className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2"
+              >
+                {confirmError}
+              </div>
+            )}
+            <dl className="space-y-4">
+              <div>
+                <dt className={FIELD_LABEL}>Asset Code</dt>
+                <dd className="mt-1.5">
+                  <span className="inline-block px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md text-xs font-mono font-semibold [overflow-wrap:anywhere]">
+                    {modal.asset.assetCode}
+                  </span>
+                </dd>
+              </div>
+              <div>
+                <dt className={FIELD_LABEL}>Asset Name</dt>
+                <dd className="mt-1 text-sm font-semibold text-slate-900 [overflow-wrap:anywhere]">
+                  {modal.asset.assetName}
+                </dd>
+              </div>
+              <div>
+                <dt className={FIELD_LABEL}>Department</dt>
+                <dd className="mt-1 text-sm font-semibold text-slate-900 [overflow-wrap:anywhere]">
+                  {modal.asset.department}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </Modal>
+      )}
+
+      {(modal?.kind === "notFound" || modal?.kind === "error") && (
+        <Modal
+          title={modal.kind === "notFound" ? "Asset Not Found" : "Scan Failed"}
+          maxWidth="max-w-md"
+          onClose={resume}
+          footer={
+            <button type="button" className="btn-primary" onClick={resume}>
+              Continue
+            </button>
+          }
+        >
+          <p className="text-sm text-slate-700">
+            {modal.kind === "notFound"
+              ? "No asset found. Please try again"
+              : modal.message}
+          </p>
+        </Modal>
+      )}
     </div>
   );
 }
