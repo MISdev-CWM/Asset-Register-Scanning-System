@@ -1,6 +1,6 @@
-// Creates or updates an admin account from ADMIN_USERNAME and ADMIN_PASSWORD.
+// Creates or updates an admin account.
 // Run with: npm run db:seed  (loads .env.local)
-// Never prints the password or its hash.
+
 
 import bcrypt from "bcryptjs";
 import { closeClient } from "../lib/mongodb.js";

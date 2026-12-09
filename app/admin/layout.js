@@ -8,7 +8,7 @@ import AdminNav from "./AdminNav";
 const ROLE_LABEL = { admin: "Admin", scanner: "Scanner" };
 
 export default async function AdminLayout({ children }) {
-  // proxy.js only checks the token; this also confirms the user still exists.
+
   const session = await getSession();
   if (!session) redirect("/login");
   if (session.role !== "admin") redirect(HOME_BY_ROLE[session.role]);

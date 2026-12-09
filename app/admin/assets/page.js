@@ -12,8 +12,7 @@ export const metadata = {
 
 const KINDS = ["assetmaster", "liveregister"];
 
-// For each import kind: { count, importedAt } (importedAt is an ISO string, or
-// null if the file was imported before import dates were recorded, or never).
+
 async function loadLastImports() {
   const db = await getDb();
   const infos = await (await importinfo())
@@ -28,20 +27,15 @@ async function loadLastImports() {
       return [
         kind,
         {
-          count: counts[i],
-          importedAt: info?.importedAt?.toISOString() ?? null,
+          count: counts[i],  // number of assets in the collection
+          importedAt: info?.importedAt?.toISOString() ?? null, // date of import
         },
       ];
     })
   );
 }
 
-// Asset Master page, docs/SPEC.md 6.3: the two file imports (each showing its
-// last import), the stat tiles and the Asset Records table (page 1 here; other
-// pages load from /api/assets/records).
-// Still to come: Export Excel.
-// ImportCard calls router.refresh() after an import, so the page reloads this
-// data straight away and the table goes back to page 1.
+// Asset Master page: the two file imports 
 export default async function AssetsPage() {
   // getSession() reads cookies, so this page renders live on every request.
   const session = await getSession();

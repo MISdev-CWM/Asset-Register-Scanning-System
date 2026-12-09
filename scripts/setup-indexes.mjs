@@ -1,4 +1,4 @@
-// Creates the indexes from docs/SPEC.md, "Data model".
+// Creates the indexes 
 // Run with: npm run db:indexes  (loads .env.local)
 // Safe to run more than once: createIndex does nothing if the index already exists.
 
@@ -20,8 +20,7 @@ const specs = [
   [liveregister, { department: 1 }, {}],
   [scannedassets, { assetCode: 1 }, { unique: true }],
   [scanhistory, { assetCode: 1 }, { unique: true }],
-  // Chunked imports: rows are read back in file order; abandoned uploads
-  // are removed after an hour.
+  // Chunked imports: rows are read back in file order; abandoned uploads are removed after an hour.
   [importstaging, { importId: 1, chunk: 1, seq: 1 }, {}],
   [importstaging, { createdAt: 1 }, { expireAfterSeconds: 3600 }],
 ];

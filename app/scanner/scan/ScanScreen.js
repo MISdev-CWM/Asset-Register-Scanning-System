@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import LogoutButton from "@/components/LogoutButton";
 import Modal from "@/components/Modal";
 
-// The camera only exists in the browser, so the scanner isn't server-rendered.
+// The camera only exists in the browser.
 const QrScanner = dynamic(() => import("./QrScanner"), {
   ssr: false,
   loading: () => (
@@ -14,16 +14,12 @@ const QrScanner = dynamic(() => import("./QrScanner"), {
   ),
 });
 
-const BADGE =
-  "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold";
-const FIELD_LABEL =
-  "text-xs font-semibold text-slate-500 uppercase tracking-wider";
+const BADGE = "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold";
+const FIELD_LABEL = "text-xs font-semibold text-slate-500 uppercase tracking-wider";
 
-// The same code read again within this time is ignored (docs/SPEC.md 7.3).
 const REPEAT_MS = 3000;
 
-const NO_CONNECTION =
-  "Could not reach the server. Check your connection and try again.";
+const NO_CONNECTION = "Could not reach the server. Check your connection and try again.";
 
 async function postJson(url, body) {
   const res = await fetch(url, {
@@ -35,19 +31,11 @@ async function postJson(url, body) {
   return { ok: res.ok, data };
 }
 
-// The scanning page, docs/SPEC.md 7.2, 7.3 and 7.4.
-// assets: this department's liveregister rows from the server. Scans confirmed
-// here are added to `confirmed`, so a row turns "Success" and the Scanned tile
-// goes up straight away without reloading every row.
+// Scans confirmed here are added to `confirmed`, so a row turns "Success" and the Scanned tile goes up straight away without reloading every row.
 export default function ScanScreen({ department, assets }) {
   const router = useRouter();
   const [confirmed, setConfirmed] = useState(() => new Set());
-  // After CLEAR: the assets list that was on screen then. While it's still
-  // the current list, its "scanned" values are out of date and are ignored,
-  // so every row shows Pending until router.refresh() brings a new list.
   const [clearedList, setClearedList] = useState(null);
-  // null, or { kind: "found", asset } | { kind: "notFound" }
-  // | { kind: "error", message } | { kind: "clear" }
   const [modal, setModal] = useState(null);
   const [lookingUp, setLookingUp] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -55,12 +43,19 @@ export default function ScanScreen({ department, assets }) {
   const [clearing, setClearing] = useState(false);
   const [clearError, setClearError] = useState("");
   const [clearMessage, setClearMessage] = useState("");
+  const clearMessageRef = useRef(null);
 
-  // busy: a code is being handled (looked up, or its modal is open). A ref,
-  // so a second read in the same moment is ignored before React re-renders.
-  const busy = useRef(false);
-  // The last code read, and when; or when scanning resumed after it.
-  const lastRead = useRef({ code: null, at: 0 });
+ 
+  useEffect(() => {
+    if (clearMessage) {
+      clearMessageRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [clearMessage]);
+
+  
+  const busy = useRef(false); // busy: a code is being handled (looked up, or its modal is open).
+ 
+  const lastRead = useRef({ code: null, at: 0 });  // The last code read, and when.
 
   const serverScans = clearedList !== assets;
   const rows = assets.map((asset) => {
@@ -107,9 +102,7 @@ export default function ScanScreen({ department, assets }) {
     }
   }
 
-  // Close the modal and scan again. The 3-second window for the same code
-  // starts again now, so a QR code still in front of the camera doesn't
-  // reopen the modal straight away.
+  // Close the modal and scan again. 
   function resume() {
     lastRead.current = { ...lastRead.current, at: Date.now() };
     busy.current = false;
@@ -138,8 +131,7 @@ export default function ScanScreen({ department, assets }) {
     }
   }
 
-  // CLEAR opens its confirmation. Scanning is paused while it's open (busy),
-  // and a click while a code is being looked up is ignored.
+  // CLEAR opens its confirmation. Scanning is paused while it's open (busy).
   function openClear() {
     if (busy.current) return;
     busy.current = true;
@@ -199,6 +191,16 @@ export default function ScanScreen({ department, assets }) {
 
       <main className="max-w-xl mx-auto px-4 sm:px-6 py-6 space-y-6">
         <QrScanner paused={lookingUp || modal !== null} onCode={handleCode} />
+
+        {clearMessage && (
+          <div
+            ref={clearMessageRef}
+            role="status"
+            className="bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm rounded-lg px-4 py-3"
+          >
+            {clearMessage}
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-4">
           <div className="card">
@@ -273,16 +275,6 @@ export default function ScanScreen({ department, assets }) {
           )}
         </div>
 
-        {clearMessage && (
-          <div
-            role="status"
-            className="bg-emerald-50 border border-emerald-200 text-emerald-700 text-sm rounded-lg px-4 py-3"
-          >
-            {clearMessage}
-          </div>
-        )}
-
-        {/* Always enabled, even with nothing scanned (overrides docs/SPEC.md 7.4; see CLAUDE.md). */}
         <button
           type="button"
           className="btn-primary w-full py-3 text-base"

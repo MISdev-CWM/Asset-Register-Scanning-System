@@ -9,9 +9,7 @@ import {
 } from "@/lib/session";
 
 
-// Saves the scanner's department in the session cookie so it survives a page refresh. The department must be one listed in assetmaster.
-// A scanner can't change department without logging out.
-// Response: { redirect: "/scanner/scan" }.
+
 export async function POST(request) {
   const { session, error } = await requireRole("scanner");
   if (error) return error;
@@ -22,7 +20,7 @@ export async function POST(request) {
 
   const body = await readJson(request);
   const department =
-    typeof body?.department === "string" ? body.department.trim() : "";
+    typeof body?.department === "string" ? body.department.trim() : ""; 
   if (!department) return jsonError("Select a department.", 400);
 
   const departments = await getDepartments();
@@ -34,7 +32,7 @@ export async function POST(request) {
     userId: session.userId,
     username: session.username,
     role: session.role,
-    department,
+    department, // Saves the scanner's department in the session cookie so it survives a page refresh.
   });
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, token, sessionCookieOptions());

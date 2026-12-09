@@ -8,7 +8,7 @@ export default function Modal({
   children,
   footer,
   maxWidth = "max-w-lg",
-  closeDisabled = false, //true while work is running; disables Close and Escape.
+  closeDisabled = false, //true while work is running. Disables Close and Escape.
 }) {
   useEffect(() => {
     function onKey(e) {

@@ -7,8 +7,7 @@ import { IMPORT_KINDS } from "@/lib/columns";
 import { CHUNK_ROWS, NO_ASSETS, readWorkbook } from "@/lib/importRows";
 import { formatDate, formatTime } from "@/lib/format";
 
-// Vercel rejects request bodies over 4.5 MB, so anything over 4 MB is sent in chunks.
-const MAX_BODY_BYTES = 4 * 1024 * 1024;
+const MAX_BODY_BYTES = 4 * 1024 * 1024; // Vercel rejects request bodies over 4.5 MB, so anything over 4 MB is sent in chunks.
 
 const count = (n) => n.toLocaleString("en-US");
 const assets = (n) => `${count(n)} ${n === 1 ? "asset" : "assets"}`;
@@ -83,10 +82,9 @@ function Notes({ notes }) {
   );
 }
 
-// lastImport is { count, importedAt } from the page. 
-// importedAt is null when nothing has been imported, or the import came before dates were recorded.
-// Returns the lines to show under the card's description (none if nothing
-// has been imported).
+
+
+
 function lastImportLines({ count: total, importedAt }) {
   if (!importedAt && total === 0) return [];
   const when = importedAt
@@ -104,8 +102,8 @@ export default function ImportCard({ kind, lastImport }) {
   const [file, setFile] = useState(null);
   const [inputKey, setInputKey] = useState(0); // changing it clears the input
   const [busy, setBusy] = useState(""); // button label while working
-  const [error, setError] = useState(null); // string | { missing, found }
-  const [pending, setPending] = useState(null); // parsed file awaiting confirmation
+  const [error, setError] = useState(null);
+  const [pending, setPending] = useState(null);
   const [done, setDone] = useState(null); // { imported, notes }
 
   function choose(e) {

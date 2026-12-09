@@ -29,8 +29,6 @@ export async function POST(request) {
       { upsert: true }
     );
   } catch (err) {
-    // Two confirms at the same moment: the other one inserted it first, and
-    // the unique assetCode index stopped this one. The scan is saved either way.
     if (err?.code !== 11000) throw err;
   }
 

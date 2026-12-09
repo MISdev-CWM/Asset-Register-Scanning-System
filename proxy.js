@@ -1,9 +1,6 @@
 import { NextResponse } from "next/server";
 import { HOME_BY_ROLE, SESSION_COOKIE, verifySession } from "@/lib/session";
 
-// Page redirects only (Next.js 16 renamed middleware.js to proxy.js).
-// This is an optimistic check on the JWT; it does not replace requireRole()
-// in API routes, and API routes are excluded by the matcher below.
 
 const AREA_BY_ROLE = { admin: "/admin", scanner: "/scanner" };
 
@@ -23,9 +20,10 @@ export async function proxy(request) {
     return response;
   }
 
+  // Gives access if your on your own role's pages.
   if (inArea(pathname, AREA_BY_ROLE[session.role])) return NextResponse.next();
 
-  // On /login, the other role's area, or anywhere else: go home.
+  // If you're not in your roles pages, redirect to relevant home page.
   return NextResponse.redirect(new URL(HOME_BY_ROLE[session.role], request.url));
 }
 

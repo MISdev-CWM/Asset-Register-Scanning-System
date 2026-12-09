@@ -70,14 +70,7 @@ export default function ExportModal({ onClose }) {
       closeDisabled={running}
       footer={
         <>
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={running}
-            onClick={onClose}
-          >
-            Cancel
-          </button>
+          <button type="button" className="btn-secondary" disabled={running} onClick={onClose}>Cancel</button>
           <button
             type="button"
             className="btn-primary"

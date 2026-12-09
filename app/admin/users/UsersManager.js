@@ -11,8 +11,7 @@ const ROLE_BADGE = {
 };
 
 const labelClass = "block text-sm font-medium text-slate-700 mb-1.5";
-const thClass =
-  "text-xs font-semibold text-slate-500 uppercase tracking-wider py-3";
+const thClass = "text-xs font-semibold text-slate-500 uppercase tracking-wider py-3";
 
 function ErrorAlert({ children }) {
   return (
@@ -38,7 +37,6 @@ async function send(url, method, body) {
 
 export default function UsersManager({ users, currentUserId }) {
   const router = useRouter();
-  // null | { type: "add" } | { type: "edit", user } | { type: "delete", user }
   const [modal, setModal] = useState(null);
   const [notice, setNotice] = useState("");
 
@@ -162,7 +160,7 @@ export default function UsersManager({ users, currentUserId }) {
   );
 }
 
-// Add (no user) or Edit (user given).
+
 function UserFormModal({ user, onClose, onDone }) {
   const isEdit = Boolean(user);
   const [username, setUsername] = useState(user?.username ?? "");

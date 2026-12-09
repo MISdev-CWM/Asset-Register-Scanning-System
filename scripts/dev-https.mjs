@@ -1,11 +1,7 @@
-// Starts the dev server over HTTPS on this PC's local network address, so a
-// phone on the same Wi-Fi can open it (phones only allow the camera on HTTPS
-// pages). Run with: npm run dev:https
-//
-// Next.js makes the certificate with mkcert (in certificates/, git-ignored)
-// and includes the address below in it. The address is picked automatically;
-// set DEV_HOST to choose another one, e.g. DEV_HOST=192.168.1.20.
-// Only one dev server can run per project folder, so stop `npm run dev` first.
+// Starts the dev server over HTTPS on this PC's local network address, so a phone on the same Wi-Fi can open it (phones only allow the camera on HTTPS pages). 
+ 
+//Run with npm run dev:https
+
 
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";

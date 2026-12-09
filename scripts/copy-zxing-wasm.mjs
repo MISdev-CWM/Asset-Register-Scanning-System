@@ -1,14 +1,5 @@
-// Copies the QR decoder's WebAssembly file into public/zxing-wasm/, so phones
-// load it from this site rather than from the jsDelivr CDN (the default).
-// Browsers with a built-in BarcodeDetector (Chrome on Android) don't need it;
-// iOS Safari does.
-//
-// Runs automatically after `npm install` (the "postinstall" script), so the
-// file always matches the installed zxing-wasm version. Run it by hand with:
-//   npm run copy:zxing
-//
-// The copy is checked against the SHA-256 that barcode-detector expects, so
-// a mismatched or corrupt file fails here rather than on a phone.
+// Copies the QR decoder's WebAssembly file into public/zxing-wasm/, so phones without built-in barcode detector load it from this site rather than from the jsDelivr CDN (the default).
+
 
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";

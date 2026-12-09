@@ -4,12 +4,9 @@ import { COLLECTIONS, importstaging } from "@/lib/collections";
 import { jsonError, readJson } from "@/lib/api";
 import { CHUNK_ROWS, checkRows, isImportKind } from "@/lib/importRows";
 
-// An import replaces the whole collection inside one transaction, so a failed import leaves the old data.
 
 
 // Large files (JSON over 4 MB), in order, one chunk at a time.  Chunks are kept in importstaging and swapped in when the last one arrives.
-
-
 const IMPORT_ID = /^[0-9a-f-]{36}$/i;
 
 export async function POST(request, { params }) {
@@ -25,7 +22,7 @@ export async function POST(request, { params }) {
   if (body.importId === undefined) {
     const checked = checkRows(kind, body.rows);
     if (checked.error) return jsonError(checked.error, 400);
-    await replaceCollection(kind, checked.rows);
+    await replaceCollection(kind, checked.rows);  // An import replaces the whole collection, so a failed import leaves the old data.
     return Response.json({ imported: checked.rows.length });
   }
 
@@ -87,8 +84,7 @@ async function receiveChunk(kind, body) {
       );
     }
 
-    // Read the rows before the transaction starts, so the transaction only
-    // deletes and inserts. Atlas aborts transactions that run over 60 seconds.
+    
     const rows = (
       await staging
         .find(filter, { projection: { _id: 0, row: 1 } })
@@ -102,24 +98,20 @@ async function receiveChunk(kind, body) {
   }
 }
 
-// Deletes every document in the collection and inserts the new rows, all in
-// one transaction. The driver splits a large insertMany into batches itself.
-// The import date is saved in importinfo in the same transaction, so it's
-// only recorded if the import succeeds.
+// Deletes every document in the collection and inserts the new rows
+
 async function replaceCollection(kind, rows) {
   const client = await getClient();
   const db = await getDb();
   const target = db.collection(COLLECTIONS[kind]);
-  const info = db.collection(COLLECTIONS.importinfo);
+  const info = db.collection(COLLECTIONS.importinfo); // The import date is saved in importinfo 
   const importedAt = new Date();
   const session = client.startSession();
   try {
     await session.withTransaction(
       async () => {
         await target.deleteMany({}, { session });
-        // Each row's _id is its position in the file (1, 2, 3, ...), so the
-        // Asset Records table can list rows in file order by sorting on _id.
-        // Copies, because withTransaction may run this function more than once.
+        // Each row's _id is its position in the file 
         await target.insertMany(
           rows.map((row, i) => ({ _id: i + 1, ...row })),
           { session }

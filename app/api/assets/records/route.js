@@ -2,7 +2,7 @@ import { requireRole } from "@/lib/auth";
 import { jsonError } from "@/lib/api";
 import { getAssetRecords } from "@/lib/assetRecords";
 
-// One page (1,000 rows) of the Asset Records table.
+// One page has 1,000 rows of the Asset Records table.
 // A page past the end returns the last page.
 export async function GET(request) {
   const { error } = await requireRole("admin");

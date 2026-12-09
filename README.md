@@ -17,8 +17,6 @@
    cp .env.example .env.local
    ```
 
-   On Windows PowerShell: `Copy-Item .env.example .env.local`. The app reads `.env.local`, not `.env.example`.
-
 4. Start the app:
 
    ```bash
@@ -27,13 +25,13 @@
 
    Open [http://localhost:3000](http://localhost:3000) and sign in with your existing account.
 
-The app uses the shared MongoDB Atlas database, which is also the live data. Anything you import, change or delete while running it locally changes the real data.
+The app uses the shared MongoDB Atlas database. Anything you import, change or delete while running it locally changes the real data.
 
 ## Testing the scanner on a phone
 
 Phones only allow the camera on `https://` pages, so the scanner can't be tested from a phone with `npm run dev`. Use `npm run dev:https` instead.
 
-1. Stop `npm run dev` if it's running. Only one dev server can run per project folder.
+1. Stop `npm run dev` if it's running.
 2. Connect the PC and the phone to the same Wi-Fi.
 3. Start the HTTPS dev server:
 
@@ -41,7 +39,7 @@ Phones only allow the camera on `https://` pages, so the scanner can't be tested
    npm run dev:https
    ```
 
-   It prints the address to open on the phone, for example `https://172.20.20.101:3000`. The PC's address can change when it reconnects to Wi-Fi, so check the printed address each time. If the PC has more than one network address and the wrong one is picked, choose one with `DEV_HOST`, for example `DEV_HOST=192.168.1.20 npm run dev:https` (PowerShell: `$env:DEV_HOST="192.168.1.20"; npm run dev:https`).
+   It prints the address to open on the phone, for example `https://172.20.20.101:3000`. If the PC has more than one network address and the wrong one is picked, choose one with `DEV_HOST`, for example `DEV_HOST=192.168.1.20 npm run dev:https` (PowerShell: `$env:DEV_HOST="192.168.1.20"; npm run dev:https`).
 
    The first time, Next.js downloads [mkcert](https://github.com/FiloSottile/mkcert), creates a certificate in `certificates/` (git-ignored), and adds mkcert's certificate authority to Windows' trusted certificates. Windows asks you to confirm this; choose **Yes**. If the address changes later, a new certificate is made automatically.
 

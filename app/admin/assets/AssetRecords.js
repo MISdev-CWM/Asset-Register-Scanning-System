@@ -113,7 +113,6 @@ export default function AssetRecords({ initial, hasMaster }) {
   const panelRef = useRef(null);
   const requestRef = useRef(0); // ignores replies to older requests
 
-  // A refresh after an import brings a new page 1: show it.
   if (initial !== shownInitial) {
     setShownInitial(initial);
     setData(initial);

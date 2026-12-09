@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
-import { cookies } from "next/headers";
-import { users } from "@/lib/collections";
+import {cookies} from "next/headers";
+import {users} from "@/lib/collections";
 import {
   HOME_BY_ROLE,
   SESSION_COOKIE,
@@ -10,9 +10,7 @@ import {
 
 const INVALID = "Invalid username or password.";
 
-// Compared against when the username doesn't exist, so a wrong username takes
-// as long as a wrong password and can't be told apart by timing.
-// (Cost 12 hash of a random string nobody knows.)
+
 const DUMMY_HASH = "$2b$12$Z1R5I1rvGpj8PuwSbz6Zr.YL0UpUPcCMcWCfQ1bIBMk0B3dvoQs5y";
 
 export async function POST(request) {

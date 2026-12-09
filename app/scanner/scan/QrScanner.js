@@ -10,7 +10,7 @@ setZXingModuleOverrides({
 });
 
 
-// The library's default size has min: 640 for width and height.  Keep its preferred size so any camera works.
+// The library's default size has min 640 for width and height.  Keep its preferred size so any camera works.
 const CONSTRAINTS = {
   facingMode: "environment",
   width: { ideal: 720 },
@@ -21,16 +21,16 @@ const COMPONENTS = { finder: false };
 const STYLES = { container: { width: "100%", height: "100%" } };
 
 const ALLOW_CAMERA =
-  "To allow it on an iPhone (Safari): tap “aA” in the address bar, then Website Settings > Camera > Allow. " +
+  "To allow it on an iPhone (Safari): tap “aA” in the address bar, then Website Settings > Camera > Allow.\n\n" +
   "On Android (Chrome): tap the icon to the left of the address, then Permissions > Camera > Allow. " +
   "Then tap Try Again.";
 
-// What to tell the scanner for each IScannerError kind from the library.
+// Error message to be displayed for each IScannerError from the library.
 function cameraErrorMessage(kind) {
   switch (kind) {
     case "permission-denied":
     case "security":
-      return `Camera access is blocked for this site. ${ALLOW_CAMERA}`;
+      return `Camera access is blocked for this site.\n\n${ALLOW_CAMERA}`;
     case "no-camera":
     case "overconstrained":
       return "No camera was found. Scanning needs a phone or tablet with a camera.";
@@ -41,13 +41,11 @@ function cameraErrorMessage(kind) {
     case "unsupported":
       return "This browser can't use the camera. Open this page in Safari (iPhone) or Chrome (Android).";
     default:
-      return `The camera could not be started. Check that this site is allowed to use the camera. ${ALLOW_CAMERA}`;
+      return `The camera could not be started. Check that this site is allowed to use the camera.\n\n${ALLOW_CAMERA}`;
   }
 }
 
-// The camera view with the scan line (docs/STYLE_GUIDE.md, animate-scan).
-// paused: stop reading codes (the last frame stays on screen).
-// onCode(rawValue): called with the first QR code read.
+// The camera view 
 export default function QrScanner({ paused, onCode }) {
   const [errorKind, setErrorKind] = useState(null);
 
@@ -58,7 +56,7 @@ export default function QrScanner({ paused, onCode }) {
         className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 space-y-3"
       >
         <p className="font-semibold">The camera is not available.</p>
-        <p>{cameraErrorMessage(errorKind)}</p>
+        <p className="whitespace-pre-line">{cameraErrorMessage(errorKind)}</p>
         <button
           type="button"
           className="btn-secondary px-3 py-1.5 text-sm"
