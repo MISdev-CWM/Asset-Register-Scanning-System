@@ -5,8 +5,6 @@ import { jsonError, readJson } from "@/lib/api";
 import { CHUNK_ROWS, checkRows, isImportKind } from "@/lib/importRows";
 
 
-
-// Large files (JSON over 4 MB), in order, one chunk at a time.  Chunks are kept in importstaging and swapped in when the last one arrives.
 const IMPORT_ID = /^[0-9a-f-]{36}$/i;
 
 export async function POST(request, { params }) {
@@ -29,6 +27,7 @@ export async function POST(request, { params }) {
   return receiveChunk(kind, body);
 }
 
+// Large files (JSON over 4 MB), in order, one chunk at a time.  Chunks are kept in importstaging and swapped in when the last one arrives.
 async function receiveChunk(kind, body) {
   const { importId, chunk, totalChunks, totalRows } = body;
   const valid =

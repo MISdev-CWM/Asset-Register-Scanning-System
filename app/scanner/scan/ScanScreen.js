@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import LogoutButton from "@/components/LogoutButton";
 import Modal from "@/components/Modal";
+import { formatDate } from "@/lib/format";
 
 // The camera only exists in the browser.
 const QrScanner = dynamic(() => import("./QrScanner"), {
@@ -17,7 +18,8 @@ const QrScanner = dynamic(() => import("./QrScanner"), {
 const BADGE = "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold";
 const FIELD_LABEL = "text-xs font-semibold text-slate-500 uppercase tracking-wider";
 
-const REPEAT_MS = 3000;
+// After any modal closes, nothing is read for this long.
+const RESUME_DELAY_MS = 3000;
 
 const NO_CONNECTION = "Could not reach the server. Check your connection and try again.";
 
@@ -32,7 +34,8 @@ async function postJson(url, body) {
 }
 
 // Scans confirmed here are added to `confirmed`, so a row turns "Success" and the Scanned tile goes up straight away without reloading every row.
-export default function ScanScreen({ department, assets }) {
+// lastSubmitted: ISO date of the department's last CLEAR, or null (the line is hidden).
+export default function ScanScreen({ department, assets, lastSubmitted }) {
   const router = useRouter();
   const [confirmed, setConfirmed] = useState(() => new Set());
   const [clearedList, setClearedList] = useState(null);
@@ -55,7 +58,7 @@ export default function ScanScreen({ department, assets }) {
   
   const busy = useRef(false); // busy: a code is being handled (looked up, or its modal is open).
  
-  const lastRead = useRef({ code: null, at: 0 });  // The last code read, and when.
+  const readyAt = useRef(0); // Codes are ignored until this time (ms), set when a modal closes.
 
   const serverScans = clearedList !== assets;
   const rows = assets.map((asset) => {
@@ -67,13 +70,8 @@ export default function ScanScreen({ department, assets }) {
   const scanned = rows.filter((asset) => asset.scanned).length;
 
   async function handleCode(rawValue) {
-    if (busy.current) return;
+    if (busy.current || Date.now() < readyAt.current) return;
     const code = rawValue.trim();
-    const now = Date.now();
-    if (code === lastRead.current.code && now - lastRead.current.at < REPEAT_MS) {
-      return;
-    }
-    lastRead.current = { code, at: now };
     busy.current = true;
 
     if (!code) {
@@ -102,9 +100,9 @@ export default function ScanScreen({ department, assets }) {
     }
   }
 
-  // Close the modal and scan again. 
+  // Close the modal and scan again after 3 seconds.
   function resume() {
-    lastRead.current = { ...lastRead.current, at: Date.now() };
+    readyAt.current = Date.now() + RESUME_DELAY_MS;
     busy.current = false;
     setConfirmError("");
     setModal(null);
@@ -221,58 +219,65 @@ export default function ScanScreen({ department, assets }) {
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          {rows.length === 0 ? (
-            <p className="px-6 py-10 text-center text-sm text-slate-500">
-              No assets for this department.
+        <div className="space-y-2">
+          {lastSubmitted && (
+            <p className="text-sm text-slate-500">
+              Last submitted: {formatDate(lastSubmitted)}
             </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="bg-slate-50/80 border-b border-slate-200">
-                    <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider pl-6 pr-4 py-3 whitespace-nowrap">
-                      Asset Code
-                    </th>
-                    <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3 whitespace-nowrap">
-                      Asset Name
-                    </th>
-                    <th className="text-center text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3 whitespace-nowrap">
-                      Scanned
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {rows.map((asset, idx) => (
-                    <tr
-                      key={asset.id}
-                      className={`hover:bg-indigo-50/20 transition-colors duration-100 ${idx % 2 ? "bg-slate-50/40" : ""}`}
-                    >
-                      <td className="pl-6 pr-4 py-3.5 whitespace-nowrap">
-                        <span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md text-xs font-mono font-semibold">
-                          {asset.assetCode}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 text-sm text-slate-700 min-w-[12rem]">
-                        {asset.assetName}
-                      </td>
-                      <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                        {asset.scanned ? (
-                          <span className={`${BADGE} bg-emerald-50 text-emerald-700`}>
-                            Success
-                          </span>
-                        ) : (
-                          <span className={`${BADGE} bg-amber-100 text-amber-700`}>
-                            Pending
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           )}
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            {rows.length === 0 ? (
+              <p className="px-6 py-10 text-center text-sm text-slate-500">
+                No assets for this department.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="bg-slate-50/80 border-b border-slate-200">
+                      <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider pl-6 pr-4 py-3 whitespace-nowrap">
+                        Asset Code
+                      </th>
+                      <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3 whitespace-nowrap">
+                        Asset Name
+                      </th>
+                      <th className="text-center text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3 whitespace-nowrap">
+                        Scanned
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {rows.map((asset, idx) => (
+                      <tr
+                        key={asset.id}
+                        className={`hover:bg-indigo-50/20 transition-colors duration-100 ${idx % 2 ? "bg-slate-50/40" : ""}`}
+                      >
+                        <td className="pl-6 pr-4 py-3.5 whitespace-nowrap">
+                          <span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md text-xs font-mono font-semibold">
+                            {asset.assetCode}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 text-sm text-slate-700 min-w-[12rem]">
+                          {asset.assetName}
+                        </td>
+                        <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                          {asset.scanned ? (
+                            <span className={`${BADGE} bg-emerald-50 text-emerald-700`}>
+                              Success
+                            </span>
+                          ) : (
+                            <span className={`${BADGE} bg-amber-100 text-amber-700`}>
+                              Pending
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
 
         <button

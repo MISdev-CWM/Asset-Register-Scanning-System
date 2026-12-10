@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { HOME_BY_ROLE } from "@/lib/session";
-import { getDepartmentAssets } from "@/lib/scanner";
+import { getDepartmentAssets, getLastSubmitted } from "@/lib/scanner";
 import ScanScreen from "./ScanScreen";
 
 export const metadata = {
@@ -16,7 +16,16 @@ export default async function ScanPage() {
   if (session.role !== "scanner") redirect(HOME_BY_ROLE[session.role]);
   if (!session.department) redirect("/scanner/department");
 
-  const assets = await getDepartmentAssets(session.department);
+  const [assets, lastSubmitted] = await Promise.all([
+    getDepartmentAssets(session.department),
+    getLastSubmitted(session.department),
+  ]);
 
-  return <ScanScreen department={session.department} assets={assets} />;
+  return (
+    <ScanScreen
+      department={session.department}
+      assets={assets}
+      lastSubmitted={lastSubmitted}
+    />
+  );
 }

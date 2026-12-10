@@ -77,6 +77,7 @@ export default function QrScanner({ paused, onCode }) {
         components={COMPONENTS}
         styles={STYLES}
         sound={false}
+        allowMultiple
         onScan={(codes) => {
           const value = codes[0]?.rawValue;
           if (typeof value === "string") onCode(value);

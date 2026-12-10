@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { createPortal } from "react-dom";
 
 export default function Modal({
   title,
@@ -18,7 +19,11 @@ export default function Modal({
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose, closeDisabled]);
 
-  return (
+  // Modals only open after a click, so they never need to render on the server.
+  if (typeof document === "undefined") return null;
+
+  
+  return createPortal(
     <div
       className="fixed inset-0 z-[2147483647] flex items-center justify-center bg-slate-950/80 px-4 py-6 backdrop-blur-md"
       role="dialog"
@@ -48,6 +53,7 @@ export default function Modal({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

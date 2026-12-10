@@ -11,7 +11,7 @@ import {
   validateUsername,
 } from "@/lib/users";
 
-// GET /api/users: every user, without password hashes.
+// GET every user, without password hashes.
 export async function GET() {
   const { error } = await requireRole("admin");
   if (error) return error;
@@ -24,7 +24,7 @@ export async function GET() {
   return Response.json({ users: list.map(toPublicUser) });
 }
 
-// POST /api/users { username, role, password }
+// POST request to create a new user.
 export async function POST(request) {
   const { error } = await requireRole("admin");
   if (error) return error;

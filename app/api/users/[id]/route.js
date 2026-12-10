@@ -26,8 +26,7 @@ async function findTarget(params) {
   return user ? { col, user } : null;
 }
 
-// PATCH /api/users/:id { username, role, password? }
-// A blank or missing password keeps the current one.
+
 export async function PATCH(request, { params }) {
   const { error } = await requireRole("admin");
   if (error) return error;
@@ -73,12 +72,10 @@ export async function PATCH(request, { params }) {
   if (typeof body.password === "string" && body.password !== "") {
     const invalid = validatePassword(body.password);
     if (invalid) return jsonError(invalid, 400);
-    update.passwordHash = await bcrypt.hash(body.password, 12);
+    update.passwordHash = await bcrypt.hash(body.password, 12);  // A blank or missing password keeps the current one.
   }
 
-  // The count above can't stop two admins being demoted at the same moment, so
-  // demote first, re-count, and undo it if no admin is left. This runs before
-  // the other changes so an undo leaves the user exactly as it was.
+  // The count can't stop two admins being demoted at the same moment, so demote first, re-count, and undo it if no admin is left.
   if (demote) {
     await col.updateOne(
       { _id: user._id, role: "admin" },
@@ -100,11 +97,11 @@ export async function PATCH(request, { params }) {
     }
   }
 
-  // toPublicUser keeps only id, username, role and createdAt, so passwordHash is never sent.
+
   return Response.json({ user: toPublicUser({ ...user, ...update }) });
 }
 
-// DELETE /api/users/:id
+// DELETE user
 export async function DELETE(request, { params }) {
   const { session, error } = await requireRole("admin");
   if (error) return error;
@@ -121,8 +118,7 @@ export async function DELETE(request, { params }) {
     if (admins <= 1) return jsonError(LAST_ADMIN_DELETE, 400);
   }
 
-  // As in PATCH: the count above can't stop two admins being deleted at the
-  // same moment, so delete, re-count, and put the user back if no admin is left.
+  // The count above can't stop two admins being deleted at the same moment, so delete, re-count, and put the user back if no admin is left.
   const deleted = await col.findOneAndDelete({ _id: user._id });
   if (
     deleted?.role === "admin" &&
