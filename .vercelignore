@@ -1,0 +1,9 @@
+.env
+.env.local
+.env*.local
+docs/
+CLAUDE.md
+AGENTS.md
+certificates/
+.next/
+node_modules/

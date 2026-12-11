@@ -4,6 +4,7 @@ import { COLLECTIONS, importstaging } from "@/lib/collections";
 import { jsonError, readJson } from "@/lib/api";
 import { CHUNK_ROWS, checkRows, isImportKind } from "@/lib/importRows";
 
+export const maxDuration = 60;
 
 const IMPORT_ID = /^[0-9a-f-]{36}$/i;
 
