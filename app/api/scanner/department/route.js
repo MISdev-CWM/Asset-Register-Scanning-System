@@ -39,3 +39,19 @@ export async function POST(request) {
 
   return Response.json({ redirect: "/scanner/scan" });
 }
+
+// Removes the department from the session so the scanner can choose again.
+export async function DELETE() {
+  const { session, error } = await requireRole("scanner");
+  if (error) return error;
+
+  const token = await signSession({
+    userId: session.userId,
+    username: session.username,
+    role: session.role,
+  });
+  const cookieStore = await cookies();
+  cookieStore.set(SESSION_COOKIE, token, sessionCookieOptions());
+
+  return Response.json({ redirect: "/scanner/department" });
+}

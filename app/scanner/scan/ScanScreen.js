@@ -46,6 +46,8 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
   const [clearing, setClearing] = useState(false);
   const [clearError, setClearError] = useState("");
   const [clearMessage, setClearMessage] = useState("");
+  const [changingDepartment, setChangingDepartment] = useState(false);
+  const [changeDepartmentError, setChangeDepartmentError] = useState("");
   const clearMessageRef = useRef(null);
 
  
@@ -168,18 +170,48 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
     }
   }
 
+  async function handleChangeDepartment() {
+    setChangingDepartment(true);
+    setChangeDepartmentError("");
+    try {
+      const res = await fetch("/api/scanner/department", { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setChangeDepartmentError(data.error || "Could not change the department. Try again.");
+        setChangingDepartment(false);
+        return;
+      }
+      router.replace(data.redirect);
+      router.refresh();
+    } catch {
+      setChangeDepartmentError(NO_CONNECTION);
+      setChangingDepartment(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
-        <div className="max-w-xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0 text-sm font-medium text-slate-700">
-            <span className="shrink-0">Department:</span>
-            <span
-              className="bg-slate-100 rounded-lg px-3 py-1.5 font-semibold text-slate-900 truncate"
-              title={department}
+        <div className="max-w-xl mx-auto px-4 sm:px-6 py-3 sm:py-0 sm:h-16 flex items-center justify-between gap-3">
+          {/* In phones, the button sits below the department */}
+          <div className="flex flex-col items-start sm:flex-row sm:items-center gap-2 min-w-0 text-sm font-medium text-slate-700">
+            <div className="flex items-center gap-2 min-w-0 max-w-full">
+              <span className="shrink-0">Department:</span>
+              <span
+                className="bg-slate-100 rounded-lg px-3 py-1.5 font-semibold text-slate-900 truncate"
+                title={department}
+              >
+                {department}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleChangeDepartment}
+              disabled={changingDepartment || clearing || confirming}
+              className="btn-secondary shrink-0 px-2 py-1 text-xs"
             >
-              {department}
-            </span>
+              Change Department
+            </button>
           </div>
           <div className="shrink-0">
             <LogoutButton />
@@ -188,6 +220,15 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
       </header>
 
       <main className="max-w-xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+        {changeDepartmentError && (
+          <div
+            role="alert"
+            className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3"
+          >
+            {changeDepartmentError}
+          </div>
+        )}
+
         <QrScanner paused={lookingUp || modal !== null} onCode={handleCode} />
 
         {clearMessage && (
