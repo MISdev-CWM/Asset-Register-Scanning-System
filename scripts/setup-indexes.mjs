@@ -10,12 +10,14 @@ import {
   scannedassets,
   scanhistory,
   importstaging,
+  assetclass,
 } from "../lib/collections.js";
 
 const specs = [
   [users, { username: 1 }, { unique: true }],
   [assetmaster, { assetCode: 1 }, {}],
   [assetmaster, { department: 1 }, {}],
+  [assetmaster, { assetClass: 1 }, {}],
   [liveregister, { assetCode: 1 }, {}],
   [liveregister, { department: 1 }, {}],
   [scannedassets, { assetCode: 1 }, { unique: true }],
@@ -23,6 +25,8 @@ const specs = [
   // Chunked imports: rows are read back in file order; abandoned uploads are removed after an hour.
   [importstaging, { importId: 1, chunk: 1, seq: 1 }, {}],
   [importstaging, { createdAt: 1 }, { expireAfterSeconds: 3600 }],
+  // Asset Class is the unique identifier (case-sensitive).
+  [assetclass, { assetClass: 1 }, { unique: true }],
 ];
 
 let exitCode = 0;

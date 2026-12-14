@@ -21,13 +21,12 @@ export async function GET(request) {
     return jsonError("Invalid include.", 400);
   }
 
-  // Optional search: ?code=...&name=... (each matches text anywhere, case ignored).
+ 
   const code = (params.get("code") ?? "").trim();
   const name = (params.get("name") ?? "").trim();
   if (code.length > SEARCH_MAX_LENGTH || name.length > SEARCH_MAX_LENGTH) {
     return jsonError("Search text is too long.", 400);
   }
-  // Optional status filter: ?status=ACTIVE or ?status=INACTIVE.
   const status = params.get("status") ?? "";
   if (status && !STATUS_FILTERS.includes(status)) {
     return jsonError("Invalid status.", 400);

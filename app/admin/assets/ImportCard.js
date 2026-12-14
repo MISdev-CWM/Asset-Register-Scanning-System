@@ -36,7 +36,7 @@ async function upload(kind, rows, onProgress) {
   const url = `/api/import/${kind}`;
   const whole = JSON.stringify({ rows });
   if (new Blob([whole]).size <= MAX_BODY_BYTES) {
-    return (await post(url, whole)).imported;
+    return post(url, whole);
   }
 
   const importId = crypto.randomUUID();
@@ -55,7 +55,7 @@ async function upload(kind, rows, onProgress) {
       })
     );
   }
-  return result.imported;
+  return result;
 }
 
 function skippedNotes({ noCode, duplicates }) {
@@ -139,10 +139,13 @@ export default function ImportCard({ kind, lastImport }) {
     setPending(null);
     setBusy("Uploading...");
     try {
-      const imported = await upload(kind, parsed.rows, (n, total) =>
+      const result = await upload(kind, parsed.rows, (n, total) =>
         setBusy(`Uploading ${n} of ${total}...`)
       );
-      setDone({ imported, notes: skippedNotes(parsed) });
+      setDone({
+        imported: result.imported,
+        notes: skippedNotes(parsed),
+      });
       setFile(null);
       setInputKey((k) => k + 1);
       router.refresh(); // reload the tiles and table from the database

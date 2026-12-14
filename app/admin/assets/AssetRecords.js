@@ -5,8 +5,7 @@ import Modal from "@/components/Modal";
 import { formatDate, formatTime } from "@/lib/format";
 import ExportModal from "./ExportModal";
 
-// Same limit as the API (lib/assetRecords.js can't be imported here: it uses the database driver).
-const SEARCH_MAX_LENGTH = 100;
+const SEARCH_MAX_LENGTH = 100; // Same limit as the API 
 
 // initial is page 1 from the server ({ rows, page, totalPages, totalRows, stats }). After an import, router.refresh() sends a new page 1, and the table goes back to it. 
 // Other pages load from /api/assets/records.
@@ -23,7 +22,7 @@ const COLUMNS = [
   { label: "STATUS", className: "pl-6 pr-4 text-center" },
   { label: "Asset Code" },
   { label: "Asset Name" },
-  { label: "Asset Type" },
+  { label: "Asset Class" },
   { label: "Department" },
   { label: "Plant" },
   { label: "Division" },
@@ -50,6 +49,17 @@ function Status({ status }) {
       {status}
     </span>
   );
+}
+
+const WARNING_BADGE =
+  "inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-700";
+
+// SAP Asset Master rows with a blank class get the NO CLASS badge. Live-register-only rows
+// (fromMaster false) have no Asset Class column, so they show nothing.
+function AssetClass({ row }) {
+  if (!row.fromMaster) return null;
+  if (!row.assetClass) return <span className={WARNING_BADGE}>NO CLASS</span>;
+  return row.assetClass;
 }
 
 function DateTime({ value }) {
@@ -116,7 +126,7 @@ export default function AssetRecords({ initial, hasMaster }) {
   const [codeSearch, setCodeSearch] = useState("");
   const [nameSearch, setNameSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(""); // "", "ACTIVE" or "INACTIVE"
-  const [lastTyped, setLastTyped] = useState("code"); // "code", "name" or "status": the filter changed last
+  const [lastTyped, setLastTyped] = useState("code");
   const panelRef = useRef(null);
   const requestRef = useRef(0); // ignores replies to older requests
   const searchTimer = useRef(null);
@@ -133,7 +143,7 @@ export default function AssetRecords({ initial, hasMaster }) {
     setStatusFilter("");
   }
 
-  // search: { code, name, status }. Paging passes data.search, so every page matches the rows on screen.
+
   async function goTo(page, which, search) {
     const request = ++requestRef.current;
     setLoading(which);
@@ -324,8 +334,8 @@ export default function AssetRecords({ initial, hasMaster }) {
                       <td className="px-4 py-3.5 text-sm text-slate-700">
                         {row.assetName}
                       </td>
-                      <td className="px-4 py-3.5 text-sm text-slate-700">
-                        {row.assetType}
+                      <td className="px-4 py-3.5 text-sm text-slate-700 whitespace-nowrap">
+                        <AssetClass row={row} />
                       </td>
                       <td className="px-4 py-3.5 text-sm text-slate-700">
                         {row.department}
