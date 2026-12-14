@@ -5,6 +5,9 @@ import Modal from "@/components/Modal";
 import { formatDate, formatTime } from "@/lib/format";
 import ExportModal from "./ExportModal";
 
+// Same limit as the API (lib/assetRecords.js can't be imported here: it uses the database driver).
+const SEARCH_MAX_LENGTH = 100;
+
 // initial is page 1 from the server ({ rows, page, totalPages, totalRows, stats }). After an import, router.refresh() sends a new page 1, and the table goes back to it. 
 // Other pages load from /api/assets/records.
 
@@ -110,30 +113,44 @@ export default function AssetRecords({ initial, hasMaster }) {
   const [error, setError] = useState("");
   const [historyRow, setHistoryRow] = useState(null);
   const [exporting, setExporting] = useState(false); // Export modal open
+  const [codeSearch, setCodeSearch] = useState("");
+  const [nameSearch, setNameSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState(""); // "", "ACTIVE" or "INACTIVE"
+  const [lastTyped, setLastTyped] = useState("code"); // "code", "name" or "status": the filter changed last
   const panelRef = useRef(null);
   const requestRef = useRef(0); // ignores replies to older requests
+  const searchTimer = useRef(null);
 
+  // After an import the server sends a fresh, unsearched page 1, so the search boxes are emptied too.
   if (initial !== shownInitial) {
     setShownInitial(initial);
     setData(initial);
     setLoading(null);
     setError("");
     setHistoryRow(null);
+    setCodeSearch("");
+    setNameSearch("");
+    setStatusFilter("");
   }
 
-  async function goTo(page, which) {
+  // search: { code, name, status }. Paging passes data.search, so every page matches the rows on screen.
+  async function goTo(page, which, search) {
     const request = ++requestRef.current;
     setLoading(which);
     setError("");
     try {
-      const res = await fetch(`/api/assets/records?page=${page}&include=history`);
+      const params = new URLSearchParams({ page: String(page), include: "history" });
+      if (search.code) params.set("code", search.code);
+      if (search.name) params.set("name", search.name);
+      if (search.status) params.set("status", search.status);
+      const res = await fetch(`/api/assets/records?${params}`);
       const body = await res.json().catch(() => ({}));
       if (request !== requestRef.current) return;
       if (!res.ok) {
         throw new Error(body.error || "Something went wrong. Please try again.");
       }
       setData(body);
-      panelRef.current?.scrollIntoView({ block: "start" });
+      if (which !== "search") panelRef.current?.scrollIntoView({ block: "start" });
     } catch (err) {
       if (request === requestRef.current) setError(err.message);
     } finally {
@@ -141,7 +158,36 @@ export default function AssetRecords({ initial, hasMaster }) {
     }
   }
 
-  const { rows, page, totalPages, stats } = data;
+  // Typing searches 300 ms after the admin stops (delay 300); the status drop-down searches straight away (delay 0).
+  function search({ code, name, status }, delay) {
+    clearTimeout(searchTimer.current);
+    const filters = { code: code.trim(), name: name.trim(), status };
+    if (delay) {
+      searchTimer.current = setTimeout(() => goTo(1, "search", filters), delay);
+    } else {
+      goTo(1, "search", filters);
+    }
+  }
+
+  function clearSearch() {
+    setCodeSearch("");
+    setNameSearch("");
+    setStatusFilter("");
+    search({ code: "", name: "", status: "" }, 0);
+  }
+
+  const { rows, page, totalPages, totalRows, stats } = data;
+  const activeSearch = { code: "", name: "", status: "", ...data.search };
+  const searching = Boolean(activeSearch.code || activeSearch.name || activeSearch.status);
+  // The count goes under the filter the admin changed last, or under another one in use if that one is now empty.
+  const countUnder = activeSearch[lastTyped]
+    ? lastTyped
+    : ["code", "name", "status"].find((key) => activeSearch[key]);
+  const matchCount = searching && (
+    <p className="text-xs text-emerald-600 mt-1">
+      {count(totalRows)} matching {totalRows === 1 ? "asset" : "assets"}
+    </p>
+  );
 
   return (
     <div className="space-y-8">
@@ -170,6 +216,83 @@ export default function AssetRecords({ initial, hasMaster }) {
           <EmptyState />
         ) : (
           <>
+            <div className="px-6 py-4 border-b border-slate-100 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label htmlFor="search-code" className="text-xs font-semibold text-slate-600">
+                  Asset Code
+                </label>
+                <input
+                  id="search-code"
+                  type="search"
+                  className="input mt-1"
+                  placeholder="Search asset code"
+                  maxLength={SEARCH_MAX_LENGTH}
+                  autoComplete="off"
+                  value={codeSearch}
+                  onChange={(e) => {
+                    setCodeSearch(e.target.value);
+                    setLastTyped("code");
+                    search({ code: e.target.value, name: nameSearch, status: statusFilter }, 300);
+                  }}
+                />
+                {countUnder === "code" && matchCount}
+              </div>
+              <div>
+                <label htmlFor="search-name" className="text-xs font-semibold text-slate-600">
+                  Asset Name
+                </label>
+                <input
+                  id="search-name"
+                  type="search"
+                  className="input mt-1"
+                  placeholder="Search asset name"
+                  maxLength={SEARCH_MAX_LENGTH}
+                  autoComplete="off"
+                  value={nameSearch}
+                  onChange={(e) => {
+                    setNameSearch(e.target.value);
+                    setLastTyped("name");
+                    search({ code: codeSearch, name: e.target.value, status: statusFilter }, 300);
+                  }}
+                />
+                {countUnder === "name" && matchCount}
+              </div>
+              <div>
+                <label htmlFor="filter-status" className="text-xs font-semibold text-slate-600">
+                  Status
+                </label>
+                <select
+                  id="filter-status"
+                  className="input mt-1"
+                  value={statusFilter}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value);
+                    setLastTyped("status");
+                    search({ code: codeSearch, name: nameSearch, status: e.target.value }, 0);
+                  }}
+                >
+                  <option value="">All</option>
+                  <option value="ACTIVE">Active</option>
+                  <option value="INACTIVE">Inactive</option>
+                </select>
+                {countUnder === "status" && matchCount}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn-secondary px-3 py-1.5 text-sm"
+              onClick={clearSearch}
+            >
+              Clear filters
+            </button>
+            </div>
+
+            {rows.length === 0 && searching ? (
+              <div className="px-6 py-12 text-center">
+                <p className="text-sm text-slate-700">No assets match your search.</p>
+              </div>
+            ) : (
             <div className="overflow-x-auto">
               <table className={`w-full ${loading ? "opacity-60" : ""}`}>
                 <thead>
@@ -231,6 +354,7 @@ export default function AssetRecords({ initial, hasMaster }) {
                 </tbody>
               </table>
             </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-t border-slate-100">
               <p className="text-sm text-slate-500">
@@ -246,7 +370,7 @@ export default function AssetRecords({ initial, hasMaster }) {
                   type="button"
                   className="btn-secondary px-3 py-1.5 text-sm"
                   disabled={page <= 1 || Boolean(loading)}
-                  onClick={() => goTo(page - 1, "previous")}
+                  onClick={() => goTo(page - 1, "previous", activeSearch)}
                 >
                   {loading === "previous" ? "Loading..." : "Previous"}
                 </button>
@@ -254,7 +378,7 @@ export default function AssetRecords({ initial, hasMaster }) {
                   type="button"
                   className="btn-primary px-3 py-1.5 text-sm"
                   disabled={page >= totalPages || Boolean(loading)}
-                  onClick={() => goTo(page + 1, "next")}
+                  onClick={() => goTo(page + 1, "next", activeSearch)}
                 >
                   {loading === "next" ? "Loading..." : "Next"}
                 </button>

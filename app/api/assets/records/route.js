@@ -1,6 +1,10 @@
 import { requireRole } from "@/lib/auth";
 import { jsonError } from "@/lib/api";
-import { getAssetRecords } from "@/lib/assetRecords";
+import {
+  getAssetRecords,
+  SEARCH_MAX_LENGTH,
+  STATUS_FILTERS,
+} from "@/lib/assetRecords";
 
 // One page has 1,000 rows of the Asset Records table.
 // A page past the end returns the last page.
@@ -17,8 +21,21 @@ export async function GET(request) {
     return jsonError("Invalid include.", 400);
   }
 
+  // Optional search: ?code=...&name=... (each matches text anywhere, case ignored).
+  const code = (params.get("code") ?? "").trim();
+  const name = (params.get("name") ?? "").trim();
+  if (code.length > SEARCH_MAX_LENGTH || name.length > SEARCH_MAX_LENGTH) {
+    return jsonError("Search text is too long.", 400);
+  }
+  // Optional status filter: ?status=ACTIVE or ?status=INACTIVE.
+  const status = params.get("status") ?? "";
+  if (status && !STATUS_FILTERS.includes(status)) {
+    return jsonError("Invalid status.", 400);
+  }
+
   const data = await getAssetRecords(Number(pageText), {
     includeHistory: include === "history",
+    search: { code, name, status },
   });
   return Response.json(data);
 }
