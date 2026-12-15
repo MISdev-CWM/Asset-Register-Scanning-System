@@ -34,7 +34,7 @@ async function send(url, method, body) {
   return data;
 }
 
-// classes: [{ id, assetClass, className, assetCount }]; assetCount = SAP Asset Master assets using the class.
+
 export default function AssetClassManager({ classes }) {
   const router = useRouter();
   const [modal, setModal] = useState(null);

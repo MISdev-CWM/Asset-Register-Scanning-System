@@ -11,6 +11,7 @@ import {
   scanhistory,
   importstaging,
   assetclass,
+  assetlocation,
 } from "../lib/collections.js";
 
 const specs = [
@@ -20,6 +21,7 @@ const specs = [
   [assetmaster, { assetClass: 1 }, {}],
   [liveregister, { assetCode: 1 }, {}],
   [liveregister, { department: 1 }, {}],
+  [assetlocation, { assetCode: 1 }, {}],
   [scannedassets, { assetCode: 1 }, { unique: true }],
   [scanhistory, { assetCode: 1 }, { unique: true }],
   // Chunked imports: rows are read back in file order; abandoned uploads are removed after an hour.

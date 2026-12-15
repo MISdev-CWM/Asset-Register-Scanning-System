@@ -1,6 +1,6 @@
 import { requireRole } from "@/lib/auth";
 import { jsonError, readJson } from "@/lib/api";
-import { findLiveAsset, readAssetCode } from "@/lib/scanner";
+import { findLiveAsset, getAssetDetails, getRemarks, readAssetCode } from "@/lib/scanner";
 
 // Looks a scanned QR code up in liveregister.
 export async function POST(request) {
@@ -11,5 +11,10 @@ export async function POST(request) {
   if (!body) return jsonError("Invalid request.", 400);
 
   const asset = await findLiveAsset(readAssetCode(body));
-  return Response.json(asset ? { found: true, asset } : { found: false });
+  if (!asset) return Response.json({ found: false });
+  const [details, remarks] = await Promise.all([
+    getAssetDetails(asset.assetCode),
+    getRemarks(asset.assetCode),
+  ]);
+  return Response.json({ found: true, asset: { ...asset, ...details, remarks } });
 }

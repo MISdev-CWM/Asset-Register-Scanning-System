@@ -10,7 +10,7 @@ setZXingModuleOverrides({
 });
 
 
-// The library's default size has min 640 for width and height.  Keep its preferred size so any camera works.
+// The library's default size has min 640 for width and height. Keep its preferred size so any camera works.
 const CONSTRAINTS = {
   facingMode: "environment",
   width: { ideal: 720 },

@@ -21,6 +21,21 @@ const FIELD_LABEL = "text-xs font-semibold text-slate-500 uppercase tracking-wid
 // After any modal closes, nothing is read for this long.
 const RESUME_DELAY_MS = 3000;
 
+// A detail in the Asset Found pop-up.
+function Detail({ label, value }) {
+  return (
+    <div>
+      <dt className={FIELD_LABEL}>{label}</dt>
+      <dd className="mt-1 text-sm font-semibold text-slate-900 [overflow-wrap:anywhere]">
+        {/* If the value is empty, show a dash in gray */}
+        {value || <span className="font-normal text-slate-400">—</span>}  
+      </dd>
+    </div>
+  );
+}
+
+const REMARKS_MAX_LENGTH = 500; // Same limit as the API
+
 const NO_CONNECTION = "Could not reach the server. Check your connection and try again.";
 
 async function postJson(url, body) {
@@ -34,7 +49,6 @@ async function postJson(url, body) {
 }
 
 // Scans confirmed here are added to `confirmed`, so a row turns "Success" and the Scanned tile goes up straight away without reloading every row.
-// lastSubmitted: ISO date of the department's last CLEAR, or null (the line is hidden).
 export default function ScanScreen({ department, assets, lastSubmitted }) {
   const router = useRouter();
   const [confirmed, setConfirmed] = useState(() => new Set());
@@ -42,6 +56,7 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
   const [modal, setModal] = useState(null);
   const [lookingUp, setLookingUp] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [remarks, setRemarks] = useState("");
   const [confirmError, setConfirmError] = useState("");
   const [clearing, setClearing] = useState(false);
   const [clearError, setClearError] = useState("");
@@ -59,7 +74,7 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
 
   
   const busy = useRef(false); // busy: a code is being handled (looked up, or its modal is open).
- 
+
   const readyAt = useRef(0); // Codes are ignored until this time (ms), set when a modal closes.
 
   const serverScans = clearedList !== assets;
@@ -91,6 +106,7 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
           message: data.error || "Could not look up the asset. Please try again.",
         });
       } else if (data.found) {
+        setRemarks(data.asset.remarks); // already saved remarks, if it was scanned before
         setModal({ kind: "found", asset: data.asset });
       } else {
         setModal({ kind: "notFound" });
@@ -116,6 +132,7 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
     try {
       const { ok, data } = await postJson("/api/scanner/confirm", {
         assetCode: asset.assetCode,
+        remarks,
       });
       if (!ok) {
         setConfirmError(data.error || "Could not save the scan. Please try again.");
@@ -375,19 +392,34 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
                   </span>
                 </dd>
               </div>
-              <div>
-                <dt className={FIELD_LABEL}>Asset Name</dt>
-                <dd className="mt-1 text-sm font-semibold text-slate-900 [overflow-wrap:anywhere]">
-                  {modal.asset.assetName}
-                </dd>
+              <Detail label="Asset Name" value={modal.asset.assetName} />
+              <div className="grid grid-cols-2 gap-4">
+                <Detail label="Asset Class" value={modal.asset.assetClass} />
+                <Detail label="Asset Class Name" value={modal.asset.className} />
               </div>
-              <div>
-                <dt className={FIELD_LABEL}>Department</dt>
-                <dd className="mt-1 text-sm font-semibold text-slate-900 [overflow-wrap:anywhere]">
-                  {modal.asset.department}
-                </dd>
+              <Detail label="Department" value={modal.asset.department} />
+              <div className="grid grid-cols-2 gap-4">
+                <Detail label="User" value={modal.asset.user} />
+                <Detail label="Location" value={modal.asset.location} />
               </div>
             </dl>
+            <div>
+              <label
+                htmlFor="scan-remarks"
+                className="block text-sm font-medium text-slate-700 mb-1.5"
+              >
+                Remarks
+              </label>
+              <textarea
+                id="scan-remarks"
+                className="input"
+                rows={3}
+                maxLength={REMARKS_MAX_LENGTH}
+                value={remarks}
+                onChange={(e) => setRemarks(e.target.value)}
+                disabled={confirming}
+              />
+            </div>
           </div>
         </Modal>
       )}
