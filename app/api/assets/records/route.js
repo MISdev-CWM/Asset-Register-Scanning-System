@@ -31,10 +31,15 @@ export async function GET(request) {
   if (status && !STATUS_FILTERS.includes(status)) {
     return jsonError("Invalid status.", 400);
   }
+  // Returns only the assets that have remarks.
+  const remarks = params.get("remarks");
+  if (remarks !== null && remarks !== "1") {
+    return jsonError("Invalid remarks.", 400);
+  }
 
   const data = await getAssetRecords(Number(pageText), {
     includeHistory: include === "history",
-    search: { code, name, status },
+    search: { code, name, status, remarks: remarks === "1" },
   });
   return Response.json(data);
 }

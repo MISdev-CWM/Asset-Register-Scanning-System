@@ -19,10 +19,12 @@ const STATUS_BADGE = {
 };
 
 const COLUMNS = [
-  { label: "STATUS", className: "pl-6 pr-4 text-center" },
+  { label: "STATUS", className: "pl-6 pr-3 text-center" },
   { label: "Asset Code" },
   { label: "Asset Name" },
   { label: "Asset Class" },
+  { label: "User" },
+  { label: "Location" },
   { label: "Department" },
   { label: "Plant" },
   { label: "Division" },
@@ -126,6 +128,7 @@ export default function AssetRecords({ initial, hasMaster }) {
   const [codeSearch, setCodeSearch] = useState("");
   const [nameSearch, setNameSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(""); // "", "ACTIVE" or "INACTIVE"
+  const [remarksOnly, setRemarksOnly] = useState(false); // only assets with remarks
   const [lastTyped, setLastTyped] = useState("code");
   const panelRef = useRef(null);
   const requestRef = useRef(0); // ignores replies to older requests
@@ -141,6 +144,7 @@ export default function AssetRecords({ initial, hasMaster }) {
     setCodeSearch("");
     setNameSearch("");
     setStatusFilter("");
+    setRemarksOnly(false);
   }
 
 
@@ -153,6 +157,7 @@ export default function AssetRecords({ initial, hasMaster }) {
       if (search.code) params.set("code", search.code);
       if (search.name) params.set("name", search.name);
       if (search.status) params.set("status", search.status);
+      if (search.remarks) params.set("remarks", "1");
       const res = await fetch(`/api/assets/records?${params}`);
       const body = await res.json().catch(() => ({}));
       if (request !== requestRef.current) return;
@@ -168,10 +173,10 @@ export default function AssetRecords({ initial, hasMaster }) {
     }
   }
 
-  // Typing searches 300 ms after the admin stops (delay 300); the status drop-down searches straight away (delay 0).
-  function search({ code, name, status }, delay) {
+  // Typing searches 300 ms after the admin stops (delay 300); the status drop-down and the remarks checkbox search straight away.
+  function search({ code, name, status, remarks = remarksOnly }, delay) {
     clearTimeout(searchTimer.current);
-    const filters = { code: code.trim(), name: name.trim(), status };
+    const filters = { code: code.trim(), name: name.trim(), status, remarks };
     if (delay) {
       searchTimer.current = setTimeout(() => goTo(1, "search", filters), delay);
     } else {
@@ -183,16 +188,19 @@ export default function AssetRecords({ initial, hasMaster }) {
     setCodeSearch("");
     setNameSearch("");
     setStatusFilter("");
-    search({ code: "", name: "", status: "" }, 0);
+    setRemarksOnly(false);
+    search({ code: "", name: "", status: "", remarks: false }, 0);
   }
 
   const { rows, page, totalPages, totalRows, stats } = data;
-  const activeSearch = { code: "", name: "", status: "", ...data.search };
-  const searching = Boolean(activeSearch.code || activeSearch.name || activeSearch.status);
+  const activeSearch = { code: "", name: "", status: "", remarks: false, ...data.search };
+  const searching = Boolean(
+    activeSearch.code || activeSearch.name || activeSearch.status || activeSearch.remarks
+  );
   // The count goes under the filter the admin changed last, or under another one in use if that one is now empty.
   const countUnder = activeSearch[lastTyped]
     ? lastTyped
-    : ["code", "name", "status"].find((key) => activeSearch[key]);
+    : ["code", "name", "status", "remarks"].find((key) => activeSearch[key]);
   const matchCount = searching && (
     <p className="text-xs text-emerald-600 mt-1">
       {count(totalRows)} matching {totalRows === 1 ? "asset" : "assets"}
@@ -300,6 +308,31 @@ export default function AssetRecords({ initial, hasMaster }) {
             </div>
             */}
 
+            <div className="px-6 py-4 border-b border-slate-100">
+              <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="w-4 h-4 accent-brand-600"
+                  checked={remarksOnly}
+                  onChange={(e) => {
+                    setRemarksOnly(e.target.checked);
+                    setLastTyped("remarks");
+                    search(
+                      {
+                        code: codeSearch,
+                        name: nameSearch,
+                        status: statusFilter,
+                        remarks: e.target.checked,
+                      },
+                      0
+                    );
+                  }}
+                />
+                Only show assets with remarks
+              </label>
+              {countUnder === "remarks" && matchCount}
+            </div>
+
             {rows.length === 0 && searching ? (
               <div className="px-6 py-12 text-center">
                 <p className="text-sm text-slate-700">No assets match your search.</p>
@@ -309,7 +342,7 @@ export default function AssetRecords({ initial, hasMaster }) {
               <table className={`w-full ${loading ? "opacity-60" : ""}`}>
                 <thead>
                   <tr className="bg-slate-50/80 border-b border-slate-200">
-                    {COLUMNS.map(({ label, className = "px-4 text-left" }) => (
+                    {COLUMNS.map(({ label, className = "px-3 text-left" }) => (
                       <th
                         key={label}
                         className={`${className} text-xs font-semibold text-slate-500 uppercase tracking-wider py-3 whitespace-nowrap`}
@@ -325,30 +358,36 @@ export default function AssetRecords({ initial, hasMaster }) {
                       key={row.assetCode}
                       className={`hover:bg-indigo-50/20 transition-colors duration-100 ${idx % 2 ? "bg-slate-50/40" : ""}`}
                     >
-                      <td className="pl-6 pr-4 py-3.5 text-center">
+                      <td className="pl-6 pr-3 py-3.5 text-center">
                         <Status status={row.status} />
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
+                      <td className="px-3 py-3.5 whitespace-nowrap">
                         <span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md text-xs font-mono font-semibold">
                           {row.assetCode}
                         </span>
                       </td>
-                      <td className="px-4 py-3.5 text-sm text-slate-700">
+                      <td className="px-3 py-3.5 text-sm text-slate-700">
                         {row.assetName}
                       </td>
-                      <td className="px-4 py-3.5 text-sm text-slate-700 whitespace-nowrap">
+                      <td className="px-3 py-3.5 text-sm text-slate-700 whitespace-nowrap">
                         <AssetClass row={row} />
                       </td>
-                      <td className="px-4 py-3.5 text-sm text-slate-700">
+                      <td className="px-3 py-3.5 text-sm text-slate-700">
+                        {row.user}
+                      </td>
+                      <td className="px-3 py-3.5 text-sm text-slate-700">
+                        {row.location}
+                      </td>
+                      <td className="px-3 py-3.5 text-sm text-slate-700">
                         {row.department}
                       </td>
-                      <td className="px-4 py-3.5 text-sm text-slate-700">
+                      <td className="px-3 py-3.5 text-sm text-slate-700">
                         {row.plant}
                       </td>
-                      <td className="px-4 py-3.5 text-sm text-slate-700">
+                      <td className="px-3 py-3.5 text-sm text-slate-700">
                         {row.division}
                       </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
+                      <td className="px-3 py-3.5 whitespace-nowrap">
                         {row.lastScan ? (
                           <button
                             type="button"
@@ -361,7 +400,7 @@ export default function AssetRecords({ initial, hasMaster }) {
                           <span className="text-sm text-slate-400">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3.5 text-sm text-slate-700 min-w-[12rem] whitespace-pre-line [overflow-wrap:anywhere]">
+                      <td className="px-3 py-3.5 text-sm text-slate-700 min-w-[10rem] whitespace-pre-line [overflow-wrap:anywhere]">
                         {row.remarks}
                       </td>
                     </tr>
