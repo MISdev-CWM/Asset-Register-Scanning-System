@@ -20,9 +20,11 @@ export default async function UsersPage() {
     .toArray();
 
   return (
-    <UsersManager
-      users={list.map(toPublicUser)}
-      currentUserId={session.userId}
-    />
+    <div className="max-w-6xl mx-auto">
+      <UsersManager
+        users={list.map(toPublicUser)}
+        currentUserId={session.userId}
+      />
+    </div>
   );
 }

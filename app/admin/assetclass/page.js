@@ -27,7 +27,7 @@ export default async function AssetClassPage() {
   }));
 
   return (
-    <div className="space-y-8">
+    <div className="max-w-6xl mx-auto space-y-8">
       <h2 className="text-2xl font-bold text-slate-900">Asset Class Management</h2>
       <AssetClassManager classes={classes} />
     </div>

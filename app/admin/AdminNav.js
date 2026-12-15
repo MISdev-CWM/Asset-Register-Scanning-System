@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -21,15 +22,64 @@ const ITEMS = [
   },
 ];
 
+// On large screens the navbar is a narrow strip of icons. On small screens it's a row of links above the page.
 export default function AdminNav() {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKey(e) {
+      if (e.key === "Escape") setOpen(false);
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
 
   return (
-    <aside className="bg-white lg:w-64 lg:shrink-0 border-b lg:border-b-0 lg:border-r border-slate-200 lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)]">
-      <nav className="px-4 sm:px-6 lg:px-4 py-3 lg:py-6" aria-label="Admin">
-        <p className="hidden lg:block text-xs font-semibold text-slate-400 uppercase tracking-wider px-3 mb-3">
-          Admin
-        </p>
+    <aside className="lg:w-16 lg:shrink-0 lg:sticky lg:top-16 lg:z-30 lg:h-[calc(100vh-4rem)]">
+      {/* Clicking anywhere outside the open menu closes it */}
+      {open && (
+        <div
+          className="hidden lg:block fixed inset-0"
+          aria-hidden="true"
+          onClick={() => setOpen(false)}
+        />
+      )}
+      <nav
+        className={`bg-white border-b lg:border-b-0 lg:border-r border-slate-200 px-4 sm:px-6 lg:px-3 py-3 lg:absolute lg:inset-y-0 lg:left-0 lg:overflow-hidden lg:transition-[width] lg:duration-200 ${
+          open ? "lg:w-64 lg:shadow-2xl" : "lg:w-16"
+        }`}
+        aria-label="Admin"
+      >
+        <button
+          type="button"
+          className="hidden lg:flex w-full items-center gap-3 px-3 py-2 mb-2 rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-brand-500"
+          aria-expanded={open}
+          aria-label={open ? "Collapse menu" : "Expand menu"}
+          title={open ? "Collapse menu" : "Expand menu"}
+          onClick={() => setOpen(!open)}
+        >
+          <svg
+            className="w-4 h-4 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.8}
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d={open ? "M15.75 19.5L8.25 12l7.5-7.5" : "M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5"}
+            />
+          </svg>
+          {open && (
+            <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+              Admin
+            </span>
+          )}
+        </button>
         <ul className="flex lg:flex-col gap-2 overflow-x-auto">
           {ITEMS.map((item) => {
             const active =
@@ -39,7 +89,9 @@ export default function AdminNav() {
                 <Link
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors ${
+                  title={open ? undefined : item.label}
+                  onClick={() => setOpen(false)}
+                  className={`flex items-center gap-3 px-3 py-2 lg:h-9 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors ${
                     active
                       ? "bg-brand-600 text-white shadow-sm"
                       : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
@@ -59,7 +111,7 @@ export default function AdminNav() {
                       d={item.icon}
                     />
                   </svg>
-                  {item.label}
+                  <span className={open ? "" : "lg:sr-only"}>{item.label}</span>
                 </Link>
               </li>
             );

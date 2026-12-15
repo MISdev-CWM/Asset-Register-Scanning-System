@@ -46,9 +46,8 @@ export default async function AdminLayout({ children }) {
 
       <div className="lg:flex">
         <AdminNav />
-        <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-8">
-          <div className="max-w-6xl mx-auto">{children}</div>
-        </main>
+        {/* Asset Master fills the page, the other pages use max-w-6xl */}
+        <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-8">{children}</main>
       </div>
     </div>
   );

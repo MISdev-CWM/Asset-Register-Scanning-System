@@ -361,7 +361,7 @@ export default function AssetRecords({ initial, hasMaster }) {
                           <span className="text-sm text-slate-400">—</span>
                         )}
                       </td>
-                      <td className="px-4 py-3.5 text-sm text-slate-700 min-w-[14rem] whitespace-pre-line [overflow-wrap:anywhere]">
+                      <td className="px-4 py-3.5 text-sm text-slate-700 min-w-[12rem] whitespace-pre-line [overflow-wrap:anywhere]">
                         {row.remarks}
                       </td>
                     </tr>
