@@ -54,8 +54,7 @@ function Status({ status }) {
 const WARNING_BADGE =
   "inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-700";
 
-// SAP Asset Master rows with a blank class get the NO CLASS badge. Live-register-only rows
-// (fromMaster false) have no Asset Class column, so they show nothing.
+// SAP Asset Master rows with a blank class get the NO CLASS badge.
 function AssetClass({ row }) {
   if (!row.fromMaster) return null;
   if (!row.assetClass) return <span className={WARNING_BADGE}>NO CLASS</span>;
@@ -226,6 +225,7 @@ export default function AssetRecords({ initial, hasMaster }) {
           <EmptyState />
         ) : (
           <>
+            {/* Filters hidden for now
             <div className="px-6 py-4 border-b border-slate-100 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
@@ -297,6 +297,7 @@ export default function AssetRecords({ initial, hasMaster }) {
               Clear filters
             </button>
             </div>
+            */}
 
             {rows.length === 0 && searching ? (
               <div className="px-6 py-12 text-center">

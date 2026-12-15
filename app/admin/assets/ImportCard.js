@@ -161,7 +161,7 @@ export default function ImportCard({ kind, lastImport }) {
       <div>
         <h3 className="text-lg font-semibold text-slate-900">{label}</h3>
         <p className="text-sm text-slate-500 mt-1">
-          Excel file (.xlsx). Importing replaces all existing {label} records.
+          Excel file (.xlsx). Importing replaces all existing {label} data.
         </p>
         {lastLines.length > 0 && (
           <div className="text-sm font-medium text-[#1C7D6B] mt-2 space-y-0.5">
@@ -254,7 +254,7 @@ export default function ImportCard({ kind, lastImport }) {
           <div className="space-y-3">
             <p className="text-sm text-slate-700">
               Import {assets(pending.rows.length)}? This replaces all existing{" "}
-              {label} records.
+              {label} data.
             </p>
             <Notes notes={skippedNotes(pending)} />
           </div>

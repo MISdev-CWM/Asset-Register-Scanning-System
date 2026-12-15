@@ -10,7 +10,7 @@ export const metadata = {
   title: "Asset Master | CWM Asset Register",
 };
 
-const KINDS = ["assetmaster", "liveregister"];
+const KINDS = ["assetmaster", "liveregister", "assetlocation"];
 
 
 async function loadLastImports() {
@@ -35,9 +35,9 @@ async function loadLastImports() {
   );
 }
 
-// Asset Master page: the two file imports 
+// The three file imports 
 export default async function AssetsPage() {
-  // getSession() reads cookies, so this page renders live on every request.
+ 
   const session = await getSession();
   if (!session || session.role !== "admin") redirect("/login");
 
