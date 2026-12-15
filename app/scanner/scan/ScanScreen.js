@@ -21,7 +21,7 @@ const FIELD_LABEL = "text-xs font-semibold text-slate-500 uppercase tracking-wid
 // After any modal closes, nothing is read for this long.
 const RESUME_DELAY_MS = 3000;
 
-// A detail in the Asset Found pop-up.
+// A detail in the Asset Found and Asset Location pop-ups.
 function Detail({ label, value }) {
   return (
     <div>
@@ -146,6 +146,13 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
     } finally {
       setConfirming(false);
     }
+  }
+
+  // Pressing an asset code in the table shows where to find it.
+  function openLocation(asset) {
+    if (busy.current) return;
+    busy.current = true;
+    setModal({ kind: "location", asset });
   }
 
   // CLEAR opens its confirmation. Scanning is paused while it's open (busy).
@@ -311,9 +318,13 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
                         className={`hover:bg-indigo-50/20 transition-colors duration-100 ${idx % 2 ? "bg-slate-50/40" : ""}`}
                       >
                         <td className="pl-6 pr-4 py-3.5 whitespace-nowrap">
-                          <span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md text-xs font-mono font-semibold">
+                          <button
+                            type="button"
+                            className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md text-xs font-mono font-semibold underline underline-offset-2 hover:bg-slate-200 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500"
+                            onClick={() => openLocation(asset)}
+                          >
                             {asset.assetCode}
-                          </span>
+                          </button>
                         </td>
                         <td className="px-4 py-3.5 text-sm text-slate-700 min-w-[12rem]">
                           {asset.assetName}
@@ -421,6 +432,24 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
               />
             </div>
           </div>
+        </Modal>
+      )}
+
+      {modal?.kind === "location" && (
+        <Modal title="Asset Location" maxWidth="max-w-md" onClose={resume}>
+          <dl className="space-y-4">
+            <div>
+              <dt className={FIELD_LABEL}>Asset Code</dt>
+              <dd className="mt-1.5">
+                <span className="inline-block px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md text-xs font-mono font-semibold [overflow-wrap:anywhere]">
+                  {modal.asset.assetCode}
+                </span>
+              </dd>
+            </div>
+            <Detail label="Asset Name" value={modal.asset.assetName} />
+            <Detail label="User" value={modal.asset.user} />
+            <Detail label="Location" value={modal.asset.location} />
+          </dl>
         </Modal>
       )}
 
