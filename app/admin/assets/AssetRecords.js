@@ -29,6 +29,7 @@ const COLUMNS = [
   { label: "Location" },
   { label: "Department" },
   { label: "Date of Last Scan" },
+  { label: "New Status" },
   { label: "Remarks" },
 ];
 
@@ -395,6 +396,13 @@ export default function AssetRecords({ initial, hasRecords }) {
                           </button>
                         ) : (
                           <span className="text-sm text-slate-400">—</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3.5 whitespace-nowrap">
+                        {row.inactive && (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
+                            INACTIVE
+                          </span>
                         )}
                       </td>
                       <td className="px-3 py-3.5 text-sm text-slate-700 min-w-[10rem] whitespace-pre-line [overflow-wrap:anywhere]">

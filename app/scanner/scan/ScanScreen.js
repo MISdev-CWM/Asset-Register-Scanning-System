@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import LogoutButton from "@/components/LogoutButton";
 import Modal from "@/components/Modal";
 import { formatDate } from "@/lib/format";
+import ReportUnverifiedModal from "./ReportUnverifiedModal";
 
 // The camera only exists in the browser.
 const QrScanner = dynamic(() => import("./QrScanner"), {
@@ -57,6 +58,7 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
   const [lookingUp, setLookingUp] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [remarks, setRemarks] = useState("");
+  const [inactive, setInactive] = useState(false); 
   const [confirmError, setConfirmError] = useState("");
   const [clearing, setClearing] = useState(false);
   const [clearError, setClearError] = useState("");
@@ -107,6 +109,7 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
         });
       } else if (data.found) {
         setRemarks(data.asset.remarks); // already saved remarks, if it was scanned before
+        setInactive(data.asset.inactive);
         setModal({ kind: "found", asset: data.asset });
       } else {
         setModal({ kind: "notFound" });
@@ -133,6 +136,7 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
       const { ok, data } = await postJson("/api/scanner/confirm", {
         assetCode: asset.assetCode,
         remarks,
+        inactive,
       });
       if (!ok) {
         setConfirmError(data.error || "Could not save the scan. Please try again.");
@@ -192,6 +196,27 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
     } finally {
       setClearing(false);
     }
+  }
+
+  // For an asset with no QR code. Scanning is paused while the pop-up is open (busy).
+  function openUnverified() {
+    if (busy.current) return;
+    busy.current = true;
+    setClearMessage("");
+    setModal({ kind: "unverified" });
+  }
+
+  // Returns an error message, or "" if the report was saved.
+  async function saveUnverified(values) {
+    try {
+      const { ok, data } = await postJson("/api/scanner/unverified", values);
+      if (!ok) return data.error || "Could not save the report. Please try again.";
+    } catch {
+      return NO_CONNECTION;
+    }
+    setClearMessage("Unverified asset reported.");
+    resume();
+    return "";
   }
 
   async function handleChangeDepartment() {
@@ -356,6 +381,14 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
         >
           CLEAR
         </button>
+
+        <button
+          type="button"
+          className="btn-danger w-full py-3 text-base"
+          onClick={openUnverified}
+        >
+          REPORT UNVERIFIED ASSETS
+        </button>
       </main>
 
       {modal?.kind === "found" && (
@@ -414,6 +447,16 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
                 <Detail label="Location" value={modal.asset.location} />
               </div>
             </dl>
+            <label className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                className="w-4 h-4 shrink-0 accent-brand-600"
+                checked={inactive}
+                onChange={(e) => setInactive(e.target.checked)}
+                disabled={confirming}
+              />
+              Tick if the asset is now inactive
+            </label>
             <div>
               <label
                 htmlFor="scan-remarks"
@@ -451,6 +494,10 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
             <Detail label="Location" value={modal.asset.location} />
           </dl>
         </Modal>
+      )}
+
+      {modal?.kind === "unverified" && (
+        <ReportUnverifiedModal onClose={resume} onSave={saveUnverified} />
       )}
 
       {modal?.kind === "clear" && (

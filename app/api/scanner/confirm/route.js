@@ -1,9 +1,9 @@
 import { requireRole } from "@/lib/auth";
 import { jsonError, readJson } from "@/lib/api";
 import { scannedassets } from "@/lib/collections";
-import { findLiveAsset, readAssetCode, readRemarks } from "@/lib/scanner";
+import { findLiveAsset, readAssetCode, readInactive, readRemarks } from "@/lib/scanner";
 
-// Saves a confirmed scan to scannedassets. Confirming again only updates the remarks.
+// Saves a confirmed scan to scannedassets. Confirming again only updates the remarks and the inactive checkbox.
 export async function POST(request) {
   const { session, error } = await requireRole("scanner");
   if (error) return error;
@@ -15,6 +15,9 @@ export async function POST(request) {
   if (remarks === null) {
     return jsonError("Remarks must be 500 characters or less.", 400);
   }
+
+  const inactive = readInactive(body);
+  if (inactive === null) return jsonError("Invalid request.", 400);
 
   const asset = await findLiveAsset(readAssetCode(body));
   if (!asset) return jsonError("No asset found. Please try again", 404);
@@ -30,15 +33,16 @@ export async function POST(request) {
           scannedAt: new Date(),
           scannedBy: session.username,
         },
-        $set: { remarks },
+        $set: { remarks, inactive },
       },
       { upsert: true }
     );
   } catch (err) {
     if (err?.code !== 11000) throw err;
-    // Someone else confirmed this asset at the same moment, so only the remarks are left to save.
-    if (remarks) {
-      await col.updateOne({ assetCode: asset.assetCode }, { $set: { remarks } });
+    // Someone else confirmed this asset at the same moment, so only the remarks and the checkbox are left to save.
+    const filled = { ...(remarks && { remarks }), ...(inactive && { inactive }) };
+    if (Object.keys(filled).length > 0) {
+      await col.updateOne({ assetCode: asset.assetCode }, { $set: filled });
     }
   }
 
