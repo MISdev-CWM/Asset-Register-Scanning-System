@@ -131,6 +131,7 @@ export default function AssetRecords({ initial, hasRecords }) {
   const [nameSearch, setNameSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState(""); // "", "ACTIVE" or "INACTIVE"
   const [remarksOnly, setRemarksOnly] = useState(false); // only assets with remarks
+  const [inactiveOnly, setInactiveOnly] = useState(false); // only assets marked as now inactive
   const [lastTyped, setLastTyped] = useState("code");
   const panelRef = useRef(null);
   const requestRef = useRef(0); // ignores replies to older requests
@@ -147,6 +148,7 @@ export default function AssetRecords({ initial, hasRecords }) {
     setNameSearch("");
     setStatusFilter("");
     setRemarksOnly(false);
+    setInactiveOnly(false);
   }
 
 
@@ -160,6 +162,7 @@ export default function AssetRecords({ initial, hasRecords }) {
       if (search.name) params.set("name", search.name);
       if (search.status) params.set("status", search.status);
       if (search.remarks) params.set("remarks", "1");
+      if (search.inactive) params.set("inactive", "1");
       const res = await fetch(`/api/assets/records?${params}`);
       const body = await res.json().catch(() => ({}));
       if (request !== requestRef.current) return;
@@ -175,10 +178,13 @@ export default function AssetRecords({ initial, hasRecords }) {
     }
   }
 
-  // Typing searches 300 ms after the admin stops (delay 300); the status drop-down and the remarks checkbox search straight away.
-  function search({ code, name, status, remarks = remarksOnly }, delay) {
+  // Typing searches 300 ms after the admin stops (delay 300); the status drop-down and the checkboxes search straight away.
+  function search(
+    { code, name, status, remarks = remarksOnly, inactive = inactiveOnly },
+    delay
+  ) {
     clearTimeout(searchTimer.current);
-    const filters = { code: code.trim(), name: name.trim(), status, remarks };
+    const filters = { code: code.trim(), name: name.trim(), status, remarks, inactive };
     if (delay) {
       searchTimer.current = setTimeout(() => goTo(1, "search", filters), delay);
     } else {
@@ -191,18 +197,30 @@ export default function AssetRecords({ initial, hasRecords }) {
     setNameSearch("");
     setStatusFilter("");
     setRemarksOnly(false);
-    search({ code: "", name: "", status: "", remarks: false }, 0);
+    setInactiveOnly(false);
+    search({ code: "", name: "", status: "", remarks: false, inactive: false }, 0);
   }
 
   const { rows, page, totalPages, totalRows, stats } = data;
-  const activeSearch = { code: "", name: "", status: "", remarks: false, ...data.search };
+  const activeSearch = {
+    code: "",
+    name: "",
+    status: "",
+    remarks: false,
+    inactive: false,
+    ...data.search,
+  };
   const searching = Boolean(
-    activeSearch.code || activeSearch.name || activeSearch.status || activeSearch.remarks
+    activeSearch.code ||
+      activeSearch.name ||
+      activeSearch.status ||
+      activeSearch.remarks ||
+      activeSearch.inactive
   );
   // The count goes under the filter the admin changed last, or under another one in use if that one is now empty.
   const countUnder = activeSearch[lastTyped]
     ? lastTyped
-    : ["code", "name", "status", "remarks"].find((key) => activeSearch[key]);
+    : ["code", "name", "status", "remarks", "inactive"].find((key) => activeSearch[key]);
   const matchCount = searching && (
     <p className="text-xs text-emerald-600 mt-1">
       {count(totalRows)} matching {totalRows === 1 ? "asset" : "assets"}
@@ -310,29 +328,55 @@ export default function AssetRecords({ initial, hasRecords }) {
             </div>
             */}
 
-            <div className="px-6 py-4 border-b border-slate-100">
-              <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="w-4 h-4 accent-brand-600"
-                  checked={remarksOnly}
-                  onChange={(e) => {
-                    setRemarksOnly(e.target.checked);
-                    setLastTyped("remarks");
-                    search(
-                      {
-                        code: codeSearch,
-                        name: nameSearch,
-                        status: statusFilter,
-                        remarks: e.target.checked,
-                      },
-                      0
-                    );
-                  }}
-                />
-                Only show assets with remarks
-              </label>
-              {countUnder === "remarks" && matchCount}
+            <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap items-start gap-x-8 gap-y-3">
+              <div>
+                <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="w-4 h-4 accent-brand-600"
+                    checked={remarksOnly}
+                    onChange={(e) => {
+                      setRemarksOnly(e.target.checked);
+                      setLastTyped("remarks");
+                      search(
+                        {
+                          code: codeSearch,
+                          name: nameSearch,
+                          status: statusFilter,
+                          remarks: e.target.checked,
+                        },
+                        0
+                      );
+                    }}
+                  />
+                  Only show assets with remarks
+                </label>
+                {countUnder === "remarks" && matchCount}
+              </div>
+              <div>
+                <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="w-4 h-4 accent-brand-600"
+                    checked={inactiveOnly}
+                    onChange={(e) => {
+                      setInactiveOnly(e.target.checked);
+                      setLastTyped("inactive");
+                      search(
+                        {
+                          code: codeSearch,
+                          name: nameSearch,
+                          status: statusFilter,
+                          inactive: e.target.checked,
+                        },
+                        0
+                      );
+                    }}
+                  />
+                  Only show assets that need to be changed to inactive
+                </label>
+                {countUnder === "inactive" && matchCount}
+              </div>
             </div>
 
             {rows.length === 0 && searching ? (

@@ -36,10 +36,15 @@ export async function GET(request) {
   if (remarks !== null && remarks !== "1") {
     return jsonError("Invalid remarks.", 400);
   }
+  // Returns only the assets marked as now inactive.
+  const inactive = params.get("inactive");
+  if (inactive !== null && inactive !== "1") {
+    return jsonError("Invalid inactive.", 400);
+  }
 
   const data = await getAssetRecords(Number(pageText), {
     includeHistory: include === "history",
-    search: { code, name, status, remarks: remarks === "1" },
+    search: { code, name, status, remarks: remarks === "1", inactive: inactive === "1" },
   });
   return Response.json(data);
 }
