@@ -20,8 +20,8 @@ export default function UnverifiedAssetsLog({ reports }) {
     setDeleting(report);
   }
 
-  function handleDeleted() {
-    setNotice(`"${deleting.assetName}" deleted.`);
+  function handleDeleted(report) {
+    setNotice(`"${report.assetName}" deleted.`);
     setDeleting(null);
     router.refresh(); // reload the list from the database
   }
@@ -121,7 +121,7 @@ function DeleteReportModal({ report, onClose, onDeleted }) {
       if (!res.ok && res.status !== 404) {
         throw new Error(data.error || "Something went wrong. Please try again.");
       }
-      onDeleted();
+      onDeleted(report);
     } catch (err) {
       setError(err.message);
       setWorking(false);
