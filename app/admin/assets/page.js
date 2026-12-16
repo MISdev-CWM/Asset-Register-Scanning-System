@@ -12,6 +12,13 @@ export const metadata = {
 
 const KINDS = ["assetmaster", "liveregister", "assetlocation"];
 
+// The import cards shown on the page
+const CARD_KINDS = [
+  // "assetmaster", // hidden for now
+  "liveregister",
+  "assetlocation",
+];
+
 
 async function loadLastImports() {
   const db = await getDb();
@@ -35,7 +42,7 @@ async function loadLastImports() {
   );
 }
 
-// The three file imports 
+// The file imports 
 export default async function AssetsPage() {
  
   const session = await getSession();
@@ -50,13 +57,13 @@ export default async function AssetsPage() {
     <div className="space-y-8">
       <h2 className="text-2xl font-bold text-slate-900">Asset Master</h2>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {KINDS.map((kind) => (
+        {CARD_KINDS.map((kind) => (
           <ImportCard key={kind} kind={kind} lastImport={lastImports[kind]} />
         ))}
       </div>
       <AssetRecords
         initial={records}
-        hasMaster={lastImports.assetmaster.count > 0}
+        hasRecords={lastImports.liveregister.count > 0}
       />
     </div>
   );

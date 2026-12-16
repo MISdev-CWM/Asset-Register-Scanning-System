@@ -13,21 +13,21 @@ const SEARCH_MAX_LENGTH = 100; // Same limit as the API
 
 const count = (n) => n.toLocaleString("en-US");
 
+/* STATUS column hidden for now
 const STATUS_BADGE = {
   ACTIVE: "bg-emerald-50 text-emerald-700",
   INACTIVE: "bg-slate-100 text-slate-500",
 };
+*/
 
 const COLUMNS = [
-  { label: "STATUS", className: "pl-6 pr-3 text-center" },
-  { label: "Asset Code" },
+  // { label: "STATUS", className: "pl-6 pr-3 text-center" }, // hidden for now
+  { label: "Asset Code", className: "pl-6 pr-3 text-left" },
   { label: "Asset Name" },
   { label: "Asset Class" },
   { label: "User" },
   { label: "Location" },
   { label: "Department" },
-  { label: "Plant" },
-  { label: "Division" },
   { label: "Date of Last Scan" },
   { label: "Remarks" },
 ];
@@ -43,6 +43,7 @@ function StatTile({ label, value }) {
   );
 }
 
+/* STATUS column hidden for now
 function Status({ status }) {
   if (!status) return <span className="text-xs text-slate-400">NULL</span>;
   return (
@@ -53,13 +54,13 @@ function Status({ status }) {
     </span>
   );
 }
+*/
 
 const WARNING_BADGE =
   "inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-700";
 
-// SAP Asset Master rows with a blank class get the NO CLASS badge.
+// Rows with a blank class get the NO CLASS badge.
 function AssetClass({ row }) {
-  if (!row.fromMaster) return null;
   if (!row.assetClass) return <span className={WARNING_BADGE}>NO CLASS</span>;
   return row.assetClass;
 }
@@ -96,7 +97,7 @@ function EmptyState() {
         </svg>
       </div>
       <p className="text-sm text-slate-700">
-        No asset master file has been imported.
+        No active asset register file has been imported.
       </p>
     </div>
   );
@@ -117,8 +118,8 @@ function ScanDatesModal({ row, onClose }) {
   );
 }
 
-// hasMaster is false when no SAP Asset Master has been imported.
-export default function AssetRecords({ initial, hasMaster }) {
+// hasRecords is false when no Active Asset Register has been imported.
+export default function AssetRecords({ initial, hasRecords }) {
   const [data, setData] = useState(initial);
   const [shownInitial, setShownInitial] = useState(initial);
   const [loading, setLoading] = useState(null); // "previous" and "next" buttons
@@ -211,7 +212,7 @@ export default function AssetRecords({ initial, hasMaster }) {
     <div className="space-y-8">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <StatTile label="Total Assets" value={stats.totalAssets} />
-        <StatTile label="Active Assets" value={stats.activeAssets} />
+        {/* Hidden for now: active assets stat tile */}
       </div>
 
       <div
@@ -223,14 +224,14 @@ export default function AssetRecords({ initial, hasMaster }) {
           <button
             type="button"
             className="btn-primary px-3 py-1.5 text-sm"
-            disabled={!hasMaster}
+            disabled={!hasRecords}
             onClick={() => setExporting(true)}
           >
             Export Excel
           </button>
         </div>
 
-        {!hasMaster ? (
+        {!hasRecords ? (
           <EmptyState />
         ) : (
           <>
@@ -358,10 +359,12 @@ export default function AssetRecords({ initial, hasMaster }) {
                       key={row.assetCode}
                       className={`hover:bg-indigo-50/20 transition-colors duration-100 ${idx % 2 ? "bg-slate-50/40" : ""}`}
                     >
+                      {/* STATUS column hidden for now
                       <td className="pl-6 pr-3 py-3.5 text-center">
                         <Status status={row.status} />
                       </td>
-                      <td className="px-3 py-3.5 whitespace-nowrap">
+                      */}
+                      <td className="pl-6 pr-3 py-3.5 whitespace-nowrap">
                         <span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md text-xs font-mono font-semibold">
                           {row.assetCode}
                         </span>
@@ -380,12 +383,6 @@ export default function AssetRecords({ initial, hasMaster }) {
                       </td>
                       <td className="px-3 py-3.5 text-sm text-slate-700">
                         {row.department}
-                      </td>
-                      <td className="px-3 py-3.5 text-sm text-slate-700">
-                        {row.plant}
-                      </td>
-                      <td className="px-3 py-3.5 text-sm text-slate-700">
-                        {row.division}
                       </td>
                       <td className="px-3 py-3.5 whitespace-nowrap">
                         {row.lastScan ? (

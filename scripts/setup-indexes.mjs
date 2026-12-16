@@ -21,6 +21,7 @@ const specs = [
   [assetmaster, { assetClass: 1 }, {}],
   [liveregister, { assetCode: 1 }, {}],
   [liveregister, { department: 1 }, {}],
+  [liveregister, { assetClass: 1 }, {}],
   [assetlocation, { assetCode: 1 }, {}],
   [scannedassets, { assetCode: 1 }, { unique: true }],
   [scanhistory, { assetCode: 1 }, { unique: true }],

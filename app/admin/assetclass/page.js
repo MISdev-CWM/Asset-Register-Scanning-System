@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { assetclass, assetmaster } from "@/lib/collections";
+import { assetclass, liveregister } from "@/lib/collections";
 import { toPublicClass } from "@/lib/assetClasses";
 import AssetClassManager from "./AssetClassManager";
 
@@ -15,8 +15,8 @@ export default async function AssetClassPage() {
   const col = await assetclass();
   const [list, counts] = await Promise.all([
     col.find({}).sort({ assetClass: 1 }).toArray(),
-    // How many SAP Asset Master assets use each class (shown before an edit or delete changes them).
-    (await assetmaster())
+    // How many live register assets use each class (shown before an edit or delete changes them).
+    (await liveregister())
       .aggregate([{ $group: { _id: "$assetClass", n: { $sum: 1 } } }])
       .toArray(),
   ]);

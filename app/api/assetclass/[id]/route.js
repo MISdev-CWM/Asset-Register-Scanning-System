@@ -25,6 +25,19 @@ async function withTransaction(work) {
   }
 }
 
+// Moves every asset with the class code `from` to `to`, in both registers.
+// Returns the number of live register assets changed, the count shown to the admin.
+async function moveAssets(db, session, from, to) {
+  let moved = 0;
+  for (const name of [COLLECTIONS.assetmaster, COLLECTIONS.liveregister]) {
+    const { modifiedCount } = await db
+      .collection(name)
+      .updateMany({ assetClass: from }, { $set: { assetClass: to } }, { session });
+    if (name === COLLECTIONS.liveregister) moved = modifiedCount;
+  }
+  return moved;
+}
+
 async function readId(params) {
   const { id } = await params;
   return ObjectId.isValid(id) ? new ObjectId(id) : null;
@@ -48,7 +61,7 @@ export async function PATCH(request, { params }) {
     assetClass: body.assetClass.trim(),
     className: body.className.trim(),
   };
-  // One transaction: if the Asset Class code changes, every SAP Asset Master asset with the old
+  // One transaction: if the Asset Class code changes, every asset with the old
   // code moves to the new one, so they stay linked.
   let before = null;
   let movedAssets = 0;
@@ -59,14 +72,7 @@ export async function PATCH(request, { params }) {
         .findOneAndUpdate({ _id: id }, { $set: update }, { session, returnDocument: "before" });
       movedAssets = 0;
       if (before && before.assetClass !== update.assetClass) {
-        const { modifiedCount } = await db
-          .collection(COLLECTIONS.assetmaster)
-          .updateMany(
-            { assetClass: before.assetClass },
-            { $set: { assetClass: update.assetClass } },
-            { session }
-          );
-        movedAssets = modifiedCount;
+        movedAssets = await moveAssets(db, session, before.assetClass, update.assetClass);
       }
     });
   } catch (err) {
@@ -97,14 +103,7 @@ export async function DELETE(request, { params }) {
       .findOneAndDelete({ _id: id }, { session });
     clearedAssets = 0;
     if (deleted) {
-      const { modifiedCount } = await db
-        .collection(COLLECTIONS.assetmaster)
-        .updateMany(
-          { assetClass: deleted.assetClass },
-          { $set: { assetClass: "" } },
-          { session }
-        );
-      clearedAssets = modifiedCount;
+      clearedAssets = await moveAssets(db, session, deleted.assetClass, "");
     }
   });
   if (!deleted) return jsonError(NOT_FOUND, 404);
