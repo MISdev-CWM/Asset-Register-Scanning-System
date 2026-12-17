@@ -71,6 +71,9 @@ export default function ReportUnverifiedModal({ onClose, onSave }) {
       }
     >
       <form id="unverified-form" onSubmit={handleSubmit} className="space-y-5">
+        <p className="text-sm text-slate-600">
+          Please fill the form with the relevant asset details if the asset does not have a QR code.
+        </p>
         {error && (
           <div
             role="alert"

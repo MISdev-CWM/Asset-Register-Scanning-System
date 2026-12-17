@@ -94,7 +94,7 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
     busy.current = true;
 
     if (!code) {
-      setModal({ kind: "notFound" });
+      setModal({ kind: "notFound", code });
       return;
     }
     setLookingUp(true);
@@ -112,7 +112,7 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
         setInactive(data.asset.inactive);
         setModal({ kind: "found", asset: data.asset });
       } else {
-        setModal({ kind: "notFound" });
+        setModal({ kind: "notFound", code });
       }
     } catch {
       setModal({ kind: "error", message: NO_CONNECTION });
@@ -479,7 +479,7 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
       )}
 
       {modal?.kind === "location" && (
-        <Modal title="Asset Location" maxWidth="max-w-md" onClose={resume}>
+        <Modal title="Asset Details" maxWidth="max-w-md" onClose={resume}>
           <dl className="space-y-4">
             <div>
               <dt className={FIELD_LABEL}>Asset Code</dt>
@@ -555,11 +555,24 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
             </button>
           }
         >
-          <p className="text-sm text-slate-700">
-            {modal.kind === "notFound"
-              ? "No asset found. Please try again"
-              : modal.message}
-          </p>
+          {modal.kind === "notFound" ? (
+            <div className="space-y-3">
+              {modal.code && (
+                <p className="text-sm text-slate-700">
+                  Asset Code:{" "}
+                  <span className="font-mono font-semibold text-slate-900 break-all">
+                    {modal.code}
+                  </span>
+                </p>
+              )}
+              <p className="text-sm text-slate-700">
+                The asset you just scanned does not exist in the system. Please
+                report it as an unverified asset.
+              </p>
+            </div>
+          ) : (
+            <p className="text-sm text-slate-700">{modal.message}</p>
+          )}
         </Modal>
       )}
     </div>
