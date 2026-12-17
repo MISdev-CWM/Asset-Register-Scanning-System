@@ -81,7 +81,7 @@ export default function AdminNav() {
           </svg>
           {open && (
             <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-              Admin
+              MENU
             </span>
           )}
         </button>
