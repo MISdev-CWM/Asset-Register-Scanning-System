@@ -5,6 +5,7 @@ import Modal from "@/components/Modal";
 import {
   EXPORT_KINDS,
   buildWorkbook,
+  downloadWorkbook,
   exportFileName,
   fetchAllRecords,
 } from "@/lib/exportRecords";
@@ -24,20 +25,6 @@ async function fetchPage(page, includeHistory) {
   return body;
 }
 
-function download(buffer, fileName) {
-  const blob = new Blob([buffer], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = fileName;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
-
 export default function ExportModal({ onClose }) {
   const [kind, setKind] = useState("latest");
   const [progress, setProgress] = useState(""); // shown while running
@@ -53,8 +40,7 @@ export default function ExportModal({ onClose }) {
       );
       setProgress("Creating the file...");
       const ExcelJS = (await import("exceljs")).default; // loaded only when needed
-      const buffer = await buildWorkbook(ExcelJS, kind, rows).xlsx.writeBuffer();
-      download(buffer, exportFileName(kind));
+      await downloadWorkbook(buildWorkbook(ExcelJS, kind, rows), exportFileName(kind));
       onClose();
     } catch (err) {
       setError(err.message || "Something went wrong. Please try again.");

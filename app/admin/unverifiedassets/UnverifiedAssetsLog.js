@@ -4,6 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Modal from "@/components/Modal";
 import { formatDate, formatTime } from "@/lib/format";
+import {
+  buildUnverifiedWorkbook,
+  downloadWorkbook,
+  unverifiedFileName,
+} from "@/lib/exportRecords";
 
 const thClass =
   "text-xs font-semibold text-slate-500 uppercase tracking-wider py-3 whitespace-nowrap";
@@ -14,6 +19,26 @@ export default function UnverifiedAssetsLog({ reports }) {
   const router = useRouter();
   const [deleting, setDeleting] = useState(null); 
   const [notice, setNotice] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
+
+  // Exports the records shown on the page.
+  async function handleExport() {
+    setNotice("");
+    setExportError("");
+    setExporting(true);
+    try {
+      const ExcelJS = (await import("exceljs")).default; // loaded only when needed
+      await downloadWorkbook(
+        buildUnverifiedWorkbook(ExcelJS, reports),
+        unverifiedFileName()
+      );
+    } catch {
+      setExportError("Could not create the Excel file. Please try again.");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   function openDelete(report) {
     setNotice("");
@@ -37,7 +62,28 @@ export default function UnverifiedAssetsLog({ reports }) {
         </div>
       )}
 
+      {exportError && (
+        <div
+          role="alert"
+          className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-3 py-2"
+        >
+          {exportError}
+        </div>
+      )}
+
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-100">
+          <h3 className="text-lg font-semibold text-slate-900">Unverified Asset Records</h3>
+          <button
+            type="button"
+            className="btn-primary px-3 py-1.5 text-sm"
+            disabled={reports.length === 0 || exporting}
+            onClick={handleExport}
+          >
+            {exporting ? "Preparing..." : "Export Excel"}
+          </button>
+        </div>
+
         {reports.length === 0 ? (
           <p className="px-6 py-12 text-center text-sm text-slate-500">
             No unverified assets have been reported.
