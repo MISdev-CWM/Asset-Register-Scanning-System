@@ -23,7 +23,7 @@ const COLUMNS = [
   { label: "Asset Code" },
   { label: "Asset Name" },
   { label: "Asset Class" },
-  { label: "User" },
+  { label: "User of Asset" },
   { label: "Location" },
   { label: "Division" },
   { label: "Date of Last Scan" },
@@ -115,7 +115,6 @@ function ScanDatesModal({ row, onClose }) {
   );
 }
 
-// hasRecords is false when no Active Asset Register has been imported.
 export default function AssetRecords({ initial, hasRecords }) {
   const [data, setData] = useState(initial);
   const [shownInitial, setShownInitial] = useState(initial);

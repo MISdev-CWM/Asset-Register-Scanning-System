@@ -65,7 +65,7 @@ function skippedNotes({ noCode, duplicates }) {
   }
   if (duplicates > 0) {
     notes.push(
-      `Dropped ${rowsWord(duplicates)} with a repeated asset code (the first row was kept).`
+      `Dropped ${rowsWord(duplicates)} with a repeated asset code: the latest record was kept.`
     );
   }
   return notes;
