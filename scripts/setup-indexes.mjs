@@ -5,7 +5,6 @@
 import { closeClient } from "../lib/mongodb.js";
 import {
   users,
-  assetmaster,
   liveregister,
   scannedassets,
   scanhistory,
@@ -16,9 +15,6 @@ import {
 
 const specs = [
   [users, { username: 1 }, { unique: true }],
-  [assetmaster, { assetCode: 1 }, {}],
-  [assetmaster, { department: 1 }, {}],
-  [assetmaster, { assetClass: 1 }, {}],
   [liveregister, { assetCode: 1 }, {}],
   [liveregister, { department: 1 }, {}],
   [liveregister, { assetClass: 1 }, {}],

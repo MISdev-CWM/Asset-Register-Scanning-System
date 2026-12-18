@@ -18,6 +18,7 @@ const LABEL = "block text-sm font-medium text-slate-700 mb-1.5";
 // The form for an asset with no QR code.
 export default function ReportUnverifiedModal({ onClose, onSave }) {
   const [values, setValues] = useState({
+    assetCode: "",
     assetName: "",
     user: "",
     location: "",
@@ -82,6 +83,21 @@ export default function ReportUnverifiedModal({ onClose, onSave }) {
             {error}
           </div>
         )}
+        <div>
+          <label htmlFor="unverified-assetCode" className={LABEL}>
+            Asset Code
+          </label>
+          <input
+            id="unverified-assetCode"
+            name="assetCode"
+            className="input font-mono"
+            autoComplete="off"
+            maxLength={TEXT_MAX_LENGTH}
+            value={values.assetCode}
+            onChange={change}
+            disabled={saving}
+          />
+        </div>
         {FIELDS.map(({ name, label }) => (
           <div key={name}>
             <label htmlFor={`unverified-${name}`} className={LABEL}>

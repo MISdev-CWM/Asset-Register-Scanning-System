@@ -13,16 +13,14 @@ const SEARCH_MAX_LENGTH = 100; // Same limit as the API
 
 const count = (n) => n.toLocaleString("en-US");
 
-/* STATUS column hidden for now
 const STATUS_BADGE = {
   ACTIVE: "bg-emerald-50 text-emerald-700",
   INACTIVE: "bg-slate-100 text-slate-500",
 };
-*/
 
 const COLUMNS = [
-  // { label: "STATUS", className: "pl-6 pr-3 text-center" }, // hidden for now
-  { label: "Asset Code", className: "pl-6 pr-3 text-left" },
+  { label: "STATUS", className: "pl-6 pr-3 text-center" },
+  { label: "Asset Code" },
   { label: "Asset Name" },
   { label: "Asset Class" },
   { label: "User" },
@@ -44,7 +42,6 @@ function StatTile({ label, value }) {
   );
 }
 
-/* STATUS column hidden for now
 function Status({ status }) {
   if (!status) return <span className="text-xs text-slate-400">NULL</span>;
   return (
@@ -55,7 +52,6 @@ function Status({ status }) {
     </span>
   );
 }
-*/
 
 const WARNING_BADGE =
   "inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-700";
@@ -230,9 +226,7 @@ export default function AssetRecords({ initial, hasRecords }) {
   return (
     <div className="space-y-8">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <StatTile label="Total Assets" value={stats.totalAssets} />
-        {/* Hidden for now: active assets stat tile */}
-      </div>
+        <StatTile label="Total Assets" value={stats.totalAssets} />      </div>
 
       <div
         ref={panelRef}
@@ -404,12 +398,10 @@ export default function AssetRecords({ initial, hasRecords }) {
                       key={row.assetCode}
                       className={`hover:bg-indigo-50/20 transition-colors duration-100 ${idx % 2 ? "bg-slate-50/40" : ""}`}
                     >
-                      {/* STATUS column hidden for now
                       <td className="pl-6 pr-3 py-3.5 text-center">
                         <Status status={row.status} />
                       </td>
-                      */}
-                      <td className="pl-6 pr-3 py-3.5 whitespace-nowrap">
+                      <td className="px-3 py-3.5 whitespace-nowrap">
                         <span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md text-xs font-mono font-semibold">
                           {row.assetCode}
                         </span>

@@ -20,7 +20,8 @@ export default async function UsersPage() {
     .toArray();
 
   return (
-    <div className="max-w-6xl mx-auto">
+    <div className="max-w-6xl mx-auto space-y-8">
+      <h2 className="text-2xl font-bold text-slate-900">User Management</h2>
       <UsersManager
         users={list.map(toPublicUser)}
         currentUserId={session.userId}

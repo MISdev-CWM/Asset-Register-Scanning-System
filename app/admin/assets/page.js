@@ -10,15 +10,8 @@ export const metadata = {
   title: "Asset Master | CWM Asset Register",
 };
 
-const KINDS = ["assetmaster", "liveregister", "assetlocation"];
-
 // The import cards shown on the page
-const CARD_KINDS = [
-  // "assetmaster", // hidden for now
-  "liveregister",
-  "assetlocation",
-];
-
+const KINDS = ["liveregister", "assetlocation"];
 
 async function loadLastImports() {
   const db = await getDb();
@@ -57,7 +50,7 @@ export default async function AssetsPage() {
     <div className="space-y-8">
       <h2 className="text-2xl font-bold text-slate-900">Asset Master</h2>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {CARD_KINDS.map((kind) => (
+        {KINDS.map((kind) => (
           <ImportCard key={kind} kind={kind} lastImport={lastImports[kind]} />
         ))}
       </div>

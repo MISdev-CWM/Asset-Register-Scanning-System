@@ -93,7 +93,8 @@ export default function UnverifiedAssetsLog({ reports }) {
             <table className="w-full">
               <thead>
                 <tr className="bg-slate-50/80 border-b border-slate-200">
-                  <th className={`${thClass} text-left px-6`}>Asset Name</th>
+                  <th className={`${thClass} text-left px-6`}>Asset Code</th>
+                  <th className={`${thClass} text-left px-4`}>Asset Name</th>
                   <th className={`${thClass} text-left px-4`}>User</th>
                   <th className={`${thClass} text-left px-4`}>Location</th>
                   <th className={`${thClass} text-left px-4`}>Date of Scan</th>
@@ -109,7 +110,10 @@ export default function UnverifiedAssetsLog({ reports }) {
                       idx % 2 ? "bg-slate-50/40" : ""
                     }`}
                   >
-                    <td className="px-6 py-3.5 text-sm font-semibold text-slate-900 min-w-[10rem] [overflow-wrap:anywhere]">
+                    <td className="px-6 py-3.5 text-sm font-mono text-slate-700 min-w-[7rem] [overflow-wrap:anywhere]">
+                      {report.assetCode}
+                    </td>
+                    <td className="px-4 py-3.5 text-sm font-semibold text-slate-900 min-w-[10rem] [overflow-wrap:anywhere]">
                       {report.assetName}
                     </td>
                     <td className={`${tdClass} min-w-[7rem]`}>{report.user}</td>
