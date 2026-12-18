@@ -50,7 +50,7 @@ async function postJson(url, body) {
 }
 
 // Scans confirmed here are added to `confirmed`, so a row turns "Success" and the Scanned tile goes up straight away without reloading every row.
-export default function ScanScreen({ department, assets, lastSubmitted }) {
+export default function ScanScreen({ division, assets, lastSubmitted }) {
   const router = useRouter();
   const [confirmed, setConfirmed] = useState(() => new Set());
   const [clearedList, setClearedList] = useState(null);
@@ -63,8 +63,8 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
   const [clearing, setClearing] = useState(false);
   const [clearError, setClearError] = useState("");
   const [clearMessage, setClearMessage] = useState("");
-  const [changingDepartment, setChangingDepartment] = useState(false);
-  const [changeDepartmentError, setChangeDepartmentError] = useState("");
+  const [changingDivision, setChangingDivision] = useState(false);
+  const [changeDivisionError, setChangeDivisionError] = useState("");
   const clearMessageRef = useRef(null);
 
  
@@ -177,7 +177,7 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
     setClearing(true);
     setClearError("");
     try {
-      // No body: the server takes the department from the session.
+      // No body: the server takes the division from the session.
       const { ok, data } = await postJson("/api/scanner/clear", {});
       if (!ok) {
         setClearError(data.error || "Could not save the scans. Please try again.");
@@ -219,22 +219,22 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
     return "";
   }
 
-  async function handleChangeDepartment() {
-    setChangingDepartment(true);
-    setChangeDepartmentError("");
+  async function handleChangeDivision() {
+    setChangingDivision(true);
+    setChangeDivisionError("");
     try {
-      const res = await fetch("/api/scanner/department", { method: "DELETE" });
+      const res = await fetch("/api/scanner/division", { method: "DELETE" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setChangeDepartmentError(data.error || "Could not change the department. Try again.");
-        setChangingDepartment(false);
+        setChangeDivisionError(data.error || "Could not change the division. Try again.");
+        setChangingDivision(false);
         return;
       }
       router.replace(data.redirect);
       router.refresh();
     } catch {
-      setChangeDepartmentError(NO_CONNECTION);
-      setChangingDepartment(false);
+      setChangeDivisionError(NO_CONNECTION);
+      setChangingDivision(false);
     }
   }
 
@@ -242,24 +242,24 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
     <div className="min-h-screen bg-slate-50">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
         <div className="max-w-xl mx-auto px-4 sm:px-6 py-3 sm:py-0 sm:h-16 flex items-center justify-between gap-3">
-          {/* In phones, the button sits below the department */}
+          {/* In phones, the button sits below the division */}
           <div className="flex flex-col items-start sm:flex-row sm:items-center gap-2 min-w-0 text-sm font-medium text-slate-700">
             <div className="flex items-center gap-2 min-w-0 max-w-full">
-              <span className="shrink-0">Department:</span>
+              <span className="shrink-0">Division:</span>
               <span
                 className="bg-slate-100 rounded-lg px-3 py-1.5 font-semibold text-slate-900 truncate"
-                title={department}
+                title={division}
               >
-                {department}
+                {division}
               </span>
             </div>
             <button
               type="button"
-              onClick={handleChangeDepartment}
-              disabled={changingDepartment || clearing || confirming}
+              onClick={handleChangeDivision}
+              disabled={changingDivision || clearing || confirming}
               className="btn-secondary shrink-0 px-2 py-1 text-xs"
             >
-              Change Department
+              Change Division
             </button>
           </div>
           <div className="shrink-0">
@@ -269,12 +269,12 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
       </header>
 
       <main className="max-w-xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {changeDepartmentError && (
+        {changeDivisionError && (
           <div
             role="alert"
             className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3"
           >
-            {changeDepartmentError}
+            {changeDivisionError}
           </div>
         )}
 
@@ -318,7 +318,7 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             {rows.length === 0 ? (
               <p className="px-6 py-10 text-center text-sm text-slate-500">
-                No assets for this department.
+                No assets for this division.
               </p>
             ) : (
               <div className="overflow-x-auto">
@@ -441,7 +441,7 @@ export default function ScanScreen({ department, assets, lastSubmitted }) {
                 <Detail label="Asset Class" value={modal.asset.assetClass} />
                 <Detail label="Asset Class Name" value={modal.asset.className} />
               </div>
-              <Detail label="Department" value={modal.asset.department} />
+              <Detail label="Division" value={modal.asset.division} />
               <div className="grid grid-cols-2 gap-4">
                 <Detail label="User" value={modal.asset.user} />
                 <Detail label="Location" value={modal.asset.location} />

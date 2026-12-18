@@ -2,23 +2,23 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { HOME_BY_ROLE } from "@/lib/session";
-import { getDepartments } from "@/lib/scanner";
+import { getDivisions } from "@/lib/scanner";
 import LogoutButton from "@/components/LogoutButton";
-import DepartmentForm from "./DepartmentForm";
+import DivisionForm from "./DivisionForm";
 
 export const metadata = {
-  title: "Choose Department | CWM Asset Register",
+  title: "Choose Division | CWM Asset Register",
 };
 
 
-export default async function DepartmentPage() {
+export default async function DivisionPage() {
   // getSession() reads cookies, so this page renders live on every request.
   const session = await getSession();
   if (!session) redirect("/login");
   if (session.role !== "scanner") redirect(HOME_BY_ROLE[session.role]);
-  if (session.department) redirect("/scanner/scan");
+  if (session.division) redirect("/scanner/scan");
 
-  const departments = await getDepartments();
+  const divisions = await getDivisions();
 
   return (
     <main className="min-h-screen flex items-center justify-center px-4 py-8">
@@ -38,7 +38,7 @@ export default async function DepartmentPage() {
           </h1>
         </div>
         <div className="card">
-          <DepartmentForm departments={departments} />
+          <DivisionForm divisions={divisions} />
         </div>
         <div className="flex justify-center">
           <LogoutButton />

@@ -29,7 +29,7 @@ export async function POST(request) {
       {
         $setOnInsert: {
           assetCode: asset.assetCode,
-          department: asset.department,
+          division: asset.division,
           scannedAt: new Date(),
           scannedBy: session.username,
         },
@@ -48,6 +48,6 @@ export async function POST(request) {
 
   return Response.json({
     assetCode: asset.assetCode,
-    department: asset.department,
+    division: asset.division,
   });
 }

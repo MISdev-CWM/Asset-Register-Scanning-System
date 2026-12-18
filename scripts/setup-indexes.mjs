@@ -16,7 +16,7 @@ import {
 const specs = [
   [users, { username: 1 }, { unique: true }],
   [liveregister, { assetCode: 1 }, {}],
-  [liveregister, { department: 1 }, {}],
+  [liveregister, { division: 1 }, {}],
   [liveregister, { assetClass: 1 }, {}],
   [assetlocation, { assetCode: 1 }, {}],
   [scannedassets, { assetCode: 1 }, { unique: true }],

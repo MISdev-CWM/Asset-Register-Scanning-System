@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { requireRole } from "@/lib/auth";
 import { jsonError, readJson } from "@/lib/api";
-import { getDepartments } from "@/lib/scanner";
+import { getDivisions } from "@/lib/scanner";
 import {
   SESSION_COOKIE,
   sessionCookieOptions,
@@ -14,25 +14,25 @@ export async function POST(request) {
   const { session, error } = await requireRole("scanner");
   if (error) return error;
 
-  if (session.department) {
-    return jsonError("Log out to choose another department.", 409);
+  if (session.division) {
+    return jsonError("Log out to choose another division.", 409);
   }
 
   const body = await readJson(request);
-  const department =
-    typeof body?.department === "string" ? body.department.trim() : ""; 
-  if (!department) return jsonError("Select a department.", 400);
+  const division =
+    typeof body?.division === "string" ? body.division.trim() : ""; 
+  if (!division) return jsonError("Select a division.", 400);
 
-  const departments = await getDepartments();
-  if (!departments.includes(department)) {
-    return jsonError("That department doesn't exist.", 400);
+  const divisions = await getDivisions();
+  if (!divisions.includes(division)) {
+    return jsonError("That division doesn't exist.", 400);
   }
 
   const token = await signSession({
     userId: session.userId,
     username: session.username,
     role: session.role,
-    department, // Saves the scanner's department in the session cookie so it survives a page refresh.
+    division, // Saves the scanner's division in the session cookie so it survives a page refresh.
   });
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, token, sessionCookieOptions());
@@ -40,7 +40,7 @@ export async function POST(request) {
   return Response.json({ redirect: "/scanner/scan" });
 }
 
-// Removes the department from the session so the scanner can choose again.
+// Removes the division from the session so the scanner can choose again.
 export async function DELETE() {
   const { session, error } = await requireRole("scanner");
   if (error) return error;
@@ -53,5 +53,5 @@ export async function DELETE() {
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, token, sessionCookieOptions());
 
-  return Response.json({ redirect: "/scanner/department" });
+  return Response.json({ redirect: "/scanner/division" });
 }

@@ -25,7 +25,7 @@ const COLUMNS = [
   { label: "Asset Class" },
   { label: "User" },
   { label: "Location" },
-  { label: "Department" },
+  { label: "Division" },
   { label: "Date of Last Scan" },
   { label: "New Status" },
   { label: "Remarks" },
@@ -419,7 +419,7 @@ export default function AssetRecords({ initial, hasRecords }) {
                         {row.location}
                       </td>
                       <td className="px-3 py-3.5 text-sm text-slate-700">
-                        {row.department}
+                        {row.division}
                       </td>
                       <td className="px-3 py-3.5 whitespace-nowrap">
                         {row.lastScan ? (

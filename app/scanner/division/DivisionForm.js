@@ -3,34 +3,34 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function DepartmentForm({ departments }) {
+export default function DivisionForm({ divisions }) {
   const router = useRouter();
-  const [department, setDepartment] = useState("");
+  const [division, setDivision] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  if (departments.length === 0) {
+  if (divisions.length === 0) {
     return (
       <p className="text-sm text-slate-500 text-center">
-        No departments available.
+        No divisions available.
       </p>
     );
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (!department) return;
+    if (!division) return;
     setError("");
     setSubmitting(true);
     try {
-      const res = await fetch("/api/scanner/department", {
+      const res = await fetch("/api/scanner/division", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ department }),
+        body: JSON.stringify({ division }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || "Could not save the department. Try again.");
+        setError(data.error || "Could not save the division. Try again.");
         setSubmitting(false);
         return;
       }
@@ -55,23 +55,23 @@ export default function DepartmentForm({ departments }) {
 
       <div>
         <label
-          htmlFor="department"
+          htmlFor="division"
           className="block text-sm font-medium text-slate-700 mb-1.5"
         >
-          Department
+          Division
         </label>
         <select
-          id="department"
-          name="department"
+          id="division"
+          name="division"
           className="input bg-white"
-          value={department}
-          onChange={(e) => setDepartment(e.target.value)}
+          value={division}
+          onChange={(e) => setDivision(e.target.value)}
           disabled={submitting}
         >
           <option value="" disabled>
-            Select a department
+            Select a division
           </option>
-          {departments.map((name) => (
+          {divisions.map((name) => (
             <option key={name} value={name}>
               {name}
             </option>
@@ -82,7 +82,7 @@ export default function DepartmentForm({ departments }) {
       <button
         type="submit"
         className="btn-primary w-full py-3 text-base"
-        disabled={!department || submitting}
+        disabled={!division || submitting}
       >
         {submitting ? "Continuing..." : "Continue"}
       </button>

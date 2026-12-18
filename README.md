@@ -52,7 +52,7 @@ The phone doesn't trust the certificate yet, so it shows a warning. There are tw
 - **iPhone (Safari):** on "This Connection Is Not Private", tap **Show Details**, then **visit this website**, then **Visit Website**.
 - **Android (Chrome):** on "Your connection is not private", tap **Advanced**, then **Proceed to 172.20.20.101 (unsafe)**.
 
-Sign in as a scanner, choose a department and allow the camera when asked. If the camera starts, you're done. If it doesn't start, or the page keeps showing the warning, use (b).
+Sign in as a scanner, choose a division and allow the camera when asked. If the camera starts, you're done. If it doesn't start, or the page keeps showing the warning, use (b).
 
 ### (b) Install the certificate authority on the phone
 
