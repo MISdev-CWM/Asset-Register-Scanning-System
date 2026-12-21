@@ -1,5 +1,5 @@
-// Creates the indexes 
-// Run with: npm run db:indexes  (loads .env.local)
+// Creates the indexes
+// Run with: npm run db:indexes (loads .env.local)
 // Safe to run more than once: createIndex does nothing if the index already exists.
 
 import { closeClient } from "../lib/mongodb.js";
@@ -19,6 +19,7 @@ const specs = [
   [liveregister, { division: 1 }, {}],
   [liveregister, { assetClass: 1 }, {}],
   [assetlocation, { assetCode: 1 }, {}],
+  [assetlocation, { division: 1, location: 1 }, {}], // the scanner's division-location list
   [scannedassets, { assetCode: 1 }, { unique: true }],
   [scanhistory, { assetCode: 1 }, { unique: true }],
   // Chunked imports: rows are read back in file order; abandoned uploads are removed after an hour.

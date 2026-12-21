@@ -1,7 +1,7 @@
 import { requireRole } from "@/lib/auth";
 import { jsonError, readJson } from "@/lib/api";
 import { scannedassets } from "@/lib/collections";
-import { findLiveAsset, readAssetCode, readInactive, readRemarks } from "@/lib/scanner";
+import { findLiveAsset, readAssetCode, readInactive, readRemarks, scanArea } from "@/lib/scanner";
 
 // Saves a confirmed scan to scannedassets. Confirming again only updates the remarks and the inactive checkbox.
 export async function POST(request) {
@@ -19,8 +19,12 @@ export async function POST(request) {
   const inactive = readInactive(body);
   if (inactive === null) return jsonError("Invalid request.", 400);
 
+  if (!session.area) return jsonError("Choose a division first.", 400);
+
   const asset = await findLiveAsset(readAssetCode(body));
   if (!asset) return jsonError("No asset found. Please try again", 404);
+  // The division-location whose CLEAR saves this scan.
+  const area = await scanArea(asset.assetCode, session.area);
 
   const col = await scannedassets();
   try {
@@ -29,7 +33,8 @@ export async function POST(request) {
       {
         $setOnInsert: {
           assetCode: asset.assetCode,
-          division: asset.division,
+          division: area.division,
+          location: area.location,
           scannedAt: new Date(),
           scannedBy: session.username,
         },

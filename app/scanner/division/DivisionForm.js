@@ -3,30 +3,32 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export default function DivisionForm({ divisions }) {
+// areas: [{ division, location, label }], sorted by label
+export default function DivisionForm({ areas }) {
   const router = useRouter();
-  const [division, setDivision] = useState("");
+  const [choice, setChoice] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  if (divisions.length === 0) {
+  if (areas.length === 0) {
     return (
       <p className="text-sm text-slate-500 text-center">
-        No divisions available.
+        No locations available.
       </p>
     );
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (!division) return;
+    const area = areas[Number(choice)];
+    if (choice === "" || !area) return;
     setError("");
     setSubmitting(true);
     try {
       const res = await fetch("/api/scanner/division", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ division }),
+        body: JSON.stringify({ division: area.division, location: area.location }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -64,16 +66,16 @@ export default function DivisionForm({ divisions }) {
           id="division"
           name="division"
           className="input bg-white"
-          value={division}
-          onChange={(e) => setDivision(e.target.value)}
+          value={choice}
+          onChange={(e) => setChoice(e.target.value)}
           disabled={submitting}
         >
           <option value="" disabled>
             Select a division
           </option>
-          {divisions.map((name) => (
-            <option key={name} value={name}>
-              {name}
+          {areas.map(({ label }, i) => (
+            <option key={i} value={i}>
+              {label}
             </option>
           ))}
         </select>
@@ -82,7 +84,7 @@ export default function DivisionForm({ divisions }) {
       <button
         type="submit"
         className="btn-primary w-full py-3 text-base"
-        disabled={!division || submitting}
+        disabled={choice === "" || submitting}
       >
         {submitting ? "Continuing..." : "Continue"}
       </button>

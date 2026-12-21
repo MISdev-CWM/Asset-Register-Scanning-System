@@ -2,7 +2,7 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { HOME_BY_ROLE } from "@/lib/session";
-import { getDivisions } from "@/lib/scanner";
+import { getAreas } from "@/lib/scanner";
 import LogoutButton from "@/components/LogoutButton";
 import DivisionForm from "./DivisionForm";
 
@@ -16,9 +16,9 @@ export default async function DivisionPage() {
   const session = await getSession();
   if (!session) redirect("/login");
   if (session.role !== "scanner") redirect(HOME_BY_ROLE[session.role]);
-  if (session.division) redirect("/scanner/scan");
+  if (session.area) redirect("/scanner/scan");
 
-  const divisions = await getDivisions();
+  const areas = await getAreas();
 
   return (
     <main className="min-h-screen flex items-center justify-center px-4 py-8">
@@ -38,7 +38,7 @@ export default async function DivisionPage() {
           </h1>
         </div>
         <div className="card">
-          <DivisionForm divisions={divisions} />
+          <DivisionForm areas={areas} />
         </div>
         <div className="flex justify-center">
           <LogoutButton />

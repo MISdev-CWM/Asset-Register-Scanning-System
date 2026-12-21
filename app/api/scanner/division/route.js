@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import { requireRole } from "@/lib/auth";
 import { jsonError, readJson } from "@/lib/api";
-import { getDivisions } from "@/lib/scanner";
+import { areaExists } from "@/lib/scanner";
+import { readArea } from "@/lib/area";
 import {
   SESSION_COOKIE,
   sessionCookieOptions,
@@ -14,17 +15,14 @@ export async function POST(request) {
   const { session, error } = await requireRole("scanner");
   if (error) return error;
 
-  if (session.division) {
+  if (session.area) {
     return jsonError("Log out to choose another division.", 409);
   }
 
-  const body = await readJson(request);
-  const division =
-    typeof body?.division === "string" ? body.division.trim() : ""; 
-  if (!division) return jsonError("Select a division.", 400);
-
-  const divisions = await getDivisions();
-  if (!divisions.includes(division)) {
+  // body: { division, location }, one of which may be blank.
+  const area = readArea(await readJson(request));
+  if (!area) return jsonError("Select a division.", 400);
+  if (!(await areaExists(area))) {
     return jsonError("That division doesn't exist.", 400);
   }
 
@@ -32,7 +30,7 @@ export async function POST(request) {
     userId: session.userId,
     username: session.username,
     role: session.role,
-    division, // Saves the scanner's division in the session cookie so it survives a page refresh.
+    area, // Saves the scanner's division and location in the session cookie so it survives a page refresh.
   });
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, token, sessionCookieOptions());
@@ -40,7 +38,7 @@ export async function POST(request) {
   return Response.json({ redirect: "/scanner/scan" });
 }
 
-// Removes the division from the session so the scanner can choose again.
+// Removes the division and location from the session so the scanner can choose again.
 export async function DELETE() {
   const { session, error } = await requireRole("scanner");
   if (error) return error;
