@@ -228,7 +228,9 @@ export default function AssetRecords({ initial, hasRecords }) {
   return (
     <div className="space-y-8">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <StatTile label="Total Assets" value={stats.totalAssets} />      </div>
+        <StatTile label="Total Assets" value={stats.totalAssets} />
+        <StatTile label="Active Assets" value={stats.activeAssets} />
+      </div>
 
       <div
         ref={panelRef}
@@ -252,7 +254,7 @@ export default function AssetRecords({ initial, hasRecords }) {
           <>
             {/* Filters hidden for now
             <div className="px-6 py-4 border-b border-slate-100 space-y-3">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="search-code" className="text-xs font-semibold text-slate-600">
                   Asset Code
@@ -293,7 +295,19 @@ export default function AssetRecords({ initial, hasRecords }) {
                 />
                 {countUnder === "name" && matchCount}
               </div>
-              <div>
+            </div>
+            <button
+              type="button"
+              className="btn-secondary px-3 py-1.5 text-sm"
+              onClick={clearSearch}
+            >
+              Clear filters
+            </button>
+            </div>
+            */}
+
+            <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap items-start gap-x-8 gap-y-3">
+              <div className="w-full sm:w-48">
                 <label htmlFor="filter-status" className="text-xs font-semibold text-slate-600">
                   Status
                 </label>
@@ -313,19 +327,8 @@ export default function AssetRecords({ initial, hasRecords }) {
                 </select>
                 {countUnder === "status" && matchCount}
               </div>
-            </div>
-            <button
-              type="button"
-              className="btn-secondary px-3 py-1.5 text-sm"
-              onClick={clearSearch}
-            >
-              Clear filters
-            </button>
-            </div>
-            */}
-
-            <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap items-start gap-x-8 gap-y-3">
-              <div>
+              {/* sm:mt-8 lines the checkboxes up with the drop-down */}
+              <div className="sm:mt-8">
                 <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
                   <input
                     type="checkbox"
@@ -349,7 +352,7 @@ export default function AssetRecords({ initial, hasRecords }) {
                 </label>
                 {countUnder === "remarks" && matchCount}
               </div>
-              <div>
+              <div className="sm:mt-8">
                 <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
                   <input
                     type="checkbox"

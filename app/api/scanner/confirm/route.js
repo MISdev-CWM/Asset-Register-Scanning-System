@@ -1,7 +1,7 @@
 import { requireRole } from "@/lib/auth";
 import { jsonError, readJson } from "@/lib/api";
 import { scannedassets } from "@/lib/collections";
-import { findLiveAsset, readAssetCode, readInactive, readRemarks, scanArea } from "@/lib/scanner";
+import { findAsset, readAssetCode, readInactive, readRemarks, scanArea } from "@/lib/scanner";
 
 // Saves a confirmed scan to scannedassets. Confirming again only updates the remarks and the inactive checkbox.
 export async function POST(request) {
@@ -21,7 +21,8 @@ export async function POST(request) {
 
   if (!session.area) return jsonError("Choose a division first.", 400);
 
-  const asset = await findLiveAsset(readAssetCode(body));
+  // In liveregister or assetlocation, the same check as the lookup.
+  const asset = await findAsset(readAssetCode(body));
   if (!asset) return jsonError("No asset found. Please try again", 404);
   // The division-location whose CLEAR saves this scan.
   const area = await scanArea(asset.assetCode, session.area);

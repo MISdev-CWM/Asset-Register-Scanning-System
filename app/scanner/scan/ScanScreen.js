@@ -441,11 +441,11 @@ export default function ScanScreen({ division, assets, lastSubmitted }) {
                 <Detail label="Asset Class" value={modal.asset.assetClass} />
                 <Detail label="Asset Class Name" value={modal.asset.className} />
               </div>
-              <Detail label="Division" value={modal.asset.division} />
               <div className="grid grid-cols-2 gap-4">
-                <Detail label="User" value={modal.asset.user} />
+                <Detail label="Division" value={modal.asset.division} />
                 <Detail label="Location" value={modal.asset.location} />
               </div>
+              <Detail label="User" value={modal.asset.user} />
             </dl>
             <label className="flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
               <input
