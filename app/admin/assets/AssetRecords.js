@@ -296,13 +296,6 @@ export default function AssetRecords({ initial, hasRecords }) {
                 {countUnder === "name" && matchCount}
               </div>
             </div>
-            <button
-              type="button"
-              className="btn-secondary px-3 py-1.5 text-sm"
-              onClick={clearSearch}
-            >
-              Clear filters
-            </button>
             </div>
             */}
 
@@ -376,6 +369,13 @@ export default function AssetRecords({ initial, hasRecords }) {
                 </label>
                 {countUnder === "inactive" && matchCount}
               </div>
+              <button
+                type="button"
+                className="btn-secondary px-3 py-1.5 text-sm sm:mt-6"
+                onClick={clearSearch}
+              >
+                Clear filters
+              </button>
             </div>
 
             {rows.length === 0 && searching ? (
