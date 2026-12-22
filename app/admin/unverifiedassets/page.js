@@ -22,6 +22,7 @@ export default async function UnverifiedAssetsPage() {
     assetDescription: doc.assetDescription,
     user: doc.user,
     location: doc.location,
+    division: doc.division ?? "", // missing on older reports
     remarks: doc.remarks,
     reportedAt: doc.reportedAt.toISOString(),
   }));

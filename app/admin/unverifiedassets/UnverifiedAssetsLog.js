@@ -97,6 +97,7 @@ export default function UnverifiedAssetsLog({ reports }) {
                   <th className={`${thClass} text-left px-4`}>Asset Description</th>
                   <th className={`${thClass} text-left px-4`}>User</th>
                   <th className={`${thClass} text-left px-4`}>Location</th>
+                  <th className={`${thClass} text-left px-4`}>Division</th>
                   <th className={`${thClass} text-left px-4`}>Date of Scan</th>
                   <th className={`${thClass} text-left px-4`}>Remarks</th>
                   <th className={`${thClass} text-right px-6`}>Actions</th>
@@ -118,6 +119,7 @@ export default function UnverifiedAssetsLog({ reports }) {
                     </td>
                     <td className={`${tdClass} min-w-[7rem]`}>{report.user}</td>
                     <td className={`${tdClass} min-w-[7rem]`}>{report.location}</td>
+                    <td className={`${tdClass} min-w-[7rem]`}>{report.division}</td>
                     <td className="px-4 py-3.5 whitespace-nowrap">
                       <span className="block text-sm font-semibold text-slate-900">
                         {formatDate(report.reportedAt)}

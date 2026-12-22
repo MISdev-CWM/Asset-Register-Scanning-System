@@ -11,6 +11,7 @@ const FIELDS = [
   { name: "assetDescription", label: "Asset Description" },
   { name: "user", label: "User" },
   { name: "location", label: "Location" },
+  { name: "division", label: "Division" },
 ];
 
 const LABEL = "block text-sm font-medium text-slate-700 mb-1.5";
@@ -22,6 +23,7 @@ export default function ReportUnverifiedModal({ onClose, onSave }) {
     assetDescription: "",
     user: "",
     location: "",
+    division: "",
     remarks: "",
   });
   const [error, setError] = useState("");
