@@ -16,7 +16,6 @@ import {
 const specs = [
   [users, { username: 1 }, { unique: true }],
   [liveregister, { assetCode: 1 }, {}],
-  [liveregister, { division: 1 }, {}],
   [liveregister, { assetClass: 1 }, {}],
   [assetlocation, { assetCode: 1 }, {}],
   [assetlocation, { division: 1, location: 1 }, {}], // the scanner's division-location list

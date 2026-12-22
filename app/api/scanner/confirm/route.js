@@ -53,6 +53,6 @@ export async function POST(request) {
 
   return Response.json({
     assetCode: asset.assetCode,
-    division: asset.division,
+    division: area.division,
   });
 }

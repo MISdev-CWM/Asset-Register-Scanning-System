@@ -20,12 +20,15 @@ const STATUS_BADGE = {
 
 const COLUMNS = [
   { label: "STATUS", className: "pl-6 pr-3 text-center" },
-  { label: "Asset Code" },
-  { label: "Asset Name" },
+  { label: "Asset" },
+  { label: "Company Code" },
+  { label: "Plant" },
   { label: "Asset Class" },
-  { label: "User of Asset" },
+  { label: "Asset Description" },
+  { label: "Capitalized On" },
   { label: "Location" },
   { label: "Division" },
+  { label: "User of Asset" },
   { label: "Date of Last Scan" },
   { label: "New Status" },
   { label: "Remarks" },
@@ -405,20 +408,29 @@ export default function AssetRecords({ initial, hasRecords }) {
                           {row.assetCode}
                         </span>
                       </td>
-                      <td className="px-3 py-3.5 text-sm text-slate-700">
-                        {row.assetName}
+                      <td className="px-3 py-3.5 text-sm text-slate-700 whitespace-nowrap">
+                        {row.companyCode}
+                      </td>
+                      <td className="px-3 py-3.5 text-sm text-slate-700 whitespace-nowrap">
+                        {row.plant}
                       </td>
                       <td className="px-3 py-3.5 text-sm text-slate-700 whitespace-nowrap">
                         <AssetClass row={row} />
                       </td>
                       <td className="px-3 py-3.5 text-sm text-slate-700">
-                        {row.user}
+                        {row.assetName}
+                      </td>
+                      <td className="px-3 py-3.5 text-sm text-slate-700 whitespace-nowrap">
+                        {row.capitalizedOn}
                       </td>
                       <td className="px-3 py-3.5 text-sm text-slate-700">
                         {row.location}
                       </td>
                       <td className="px-3 py-3.5 text-sm text-slate-700">
                         {row.division}
+                      </td>
+                      <td className="px-3 py-3.5 text-sm text-slate-700">
+                        {row.user}
                       </td>
                       <td className="px-3 py-3.5 whitespace-nowrap">
                         {row.lastScan ? (
