@@ -21,7 +21,7 @@ export async function POST(request) {
 
   if (!session.area) return jsonError("Choose a division first.", 400);
 
-  // In liveregister or assetlocation, the same check as the lookup.
+  // Only assets in liveregister
   const asset = await findAsset(readAssetCode(body));
   if (!asset) return jsonError("No asset found. Please try again", 404);
   // The division-location whose CLEAR saves this scan.

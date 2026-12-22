@@ -1,14 +1,42 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-// areas: [{ division, location, label }], sorted by label
+
+// The areas whose label contains every typed word (case ignored)
+function matchingAreas(areas, query) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const matches = [];
+  areas.forEach(({ label }, i) => {
+    const text = label.toLowerCase();
+    if (words.every((word) => text.includes(word))) matches.push(i);
+  });
+  return matches;
+}
+
+const optionId = (i) => `division-option-${i}`;
+
+// areas: [{ division, location, label }], sorted by label. They're all in the browser, so typing filters them here.
 export default function DivisionForm({ areas }) {
   const router = useRouter();
-  const [choice, setChoice] = useState("");
+  const [query, setQuery] = useState("");
+  const [choice, setChoice] = useState(null); // index into areas, once a suggestion is picked
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0); // highlighted suggestion (index into shown)
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const shown = choice === null ? matchingAreas(areas, query) : []; // every match
+  const listOpen = open && query.trim() !== "" && choice === null;
+
+  
+  useEffect(() => {
+    if (listOpen && shown.length > 0) {
+      document.getElementById(optionId(active))?.scrollIntoView({ block: "nearest" });
+    }
+  }, [active, listOpen, shown.length]);
 
   if (areas.length === 0) {
     return (
@@ -18,10 +46,36 @@ export default function DivisionForm({ areas }) {
     );
   }
 
+  function pick(areaIndex) {
+    setChoice(areaIndex);
+    setQuery(areas[areaIndex].label);
+    setOpen(false);
+  }
+
+  function handleKeyDown(e) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!listOpen) {
+        setOpen(true);
+        return;
+      }
+      if (shown.length === 0) return;
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      setActive((i) => (i + step + shown.length) % shown.length);
+    } else if (e.key === "Enter" && listOpen) {
+      // Enter picks the highlighted suggestion instead of submitting.
+      e.preventDefault();
+      if (shown[active] !== undefined) pick(shown[active]);
+    } else if (e.key === "Escape" && listOpen) {
+      e.preventDefault();
+      setOpen(false);
+    }
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
-    const area = areas[Number(choice)];
-    if (choice === "" || !area) return;
+    const area = choice === null ? null : areas[choice];
+    if (!area) return;
     setError("");
     setSubmitting(true);
     try {
@@ -62,29 +116,78 @@ export default function DivisionForm({ areas }) {
         >
           Location
         </label>
-        <select
-          id="division"
-          name="division"
-          className="input bg-white"
-          value={choice}
-          onChange={(e) => setChoice(e.target.value)}
-          disabled={submitting}
-        >
-          <option value="" disabled>
-            Select a location
-          </option>
-          {areas.map(({ label }, i) => (
-            <option key={i} value={i}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <div className="relative">
+          <input
+            id="division"
+            name="division"
+            type="search"
+            className="input bg-white"
+            placeholder="Search for a location"
+            autoComplete="off"
+            role="combobox"
+            aria-expanded={listOpen}
+            aria-controls="division-options"
+            aria-autocomplete="list"
+            aria-activedescendant={
+              listOpen && shown.length > 0 ? optionId(active) : undefined
+            }
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setChoice(null); // typing again undoes the pick
+              setActive(0);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onBlur={() => setOpen(false)}
+            onKeyDown={handleKeyDown}
+            disabled={submitting}
+          />
+          {listOpen && (
+            <div className="absolute z-10 mt-1 w-full bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden">
+              {shown.length === 0 ? (
+                <p className="px-3 py-2.5 text-sm text-slate-500">
+                  No matching divisions.
+                </p>
+              ) : (
+                <ul
+                  id="division-options"
+                  role="listbox"
+                  aria-label="Matching divisions"
+                  className="max-h-64 overflow-y-auto py-1"
+                >
+                  {shown.map((areaIndex, i) => (
+                    <li
+                      key={areaIndex}
+                      id={optionId(i)}
+                      role="option"
+                      aria-selected={i === active}
+                      className={`px-3 py-2.5 text-sm cursor-pointer [overflow-wrap:anywhere] ${
+                        i === active
+                          ? "bg-brand-50 text-brand-700"
+                          : "text-slate-700"
+                      }`}
+                      
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        pick(areaIndex);
+                      }}
+                      onMouseEnter={() => setActive(i)}
+                    >
+                      {areas[areaIndex].label}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       <button
         type="submit"
         className="btn-primary w-full py-3 text-base"
-        disabled={choice === "" || submitting}
+        disabled={choice === null || submitting}
       >
         {submitting ? "Continuing..." : "Continue"}
       </button>

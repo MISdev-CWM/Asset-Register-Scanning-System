@@ -490,8 +490,11 @@ export default function ScanScreen({ division, assets, lastSubmitted }) {
               </dd>
             </div>
             <Detail label="Asset Description" value={modal.asset.assetDescription} />
+            <div className="grid grid-cols-2 gap-4">
+              <Detail label="Division" value={modal.asset.division} />
+              <Detail label="Location" value={modal.asset.location} />
+            </div>
             <Detail label="User" value={modal.asset.user} />
-            <Detail label="Location" value={modal.asset.location} />
           </dl>
         </Modal>
       )}

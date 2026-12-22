@@ -2,7 +2,7 @@ import { requireRole } from "@/lib/auth";
 import { jsonError, readJson } from "@/lib/api";
 import { findAsset, getAssetDetails, getSavedScan, readAssetCode } from "@/lib/scanner";
 
-// Looks a scanned QR code up in liveregister, then in assetlocation if it isn't there.
+// Looks a scanned QR code up in liveregister
 export async function POST(request) {
   const { error } = await requireRole("scanner");
   if (error) return error;
