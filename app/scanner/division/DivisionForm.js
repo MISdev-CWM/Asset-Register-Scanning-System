@@ -60,7 +60,7 @@ export default function DivisionForm({ areas }) {
           htmlFor="division"
           className="block text-sm font-medium text-slate-700 mb-1.5"
         >
-          Division
+          Location
         </label>
         <select
           id="division"
@@ -71,7 +71,7 @@ export default function DivisionForm({ areas }) {
           disabled={submitting}
         >
           <option value="" disabled>
-            Select a division
+            Select a location
           </option>
           {areas.map(({ label }, i) => (
             <option key={i} value={i}>

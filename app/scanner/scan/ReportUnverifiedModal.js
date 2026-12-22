@@ -8,7 +8,7 @@ const TEXT_MAX_LENGTH = 200;
 const REMARKS_MAX_LENGTH = 500;
 
 const FIELDS = [
-  { name: "assetName", label: "Asset Name" },
+  { name: "assetDescription", label: "Asset Description" },
   { name: "user", label: "User" },
   { name: "location", label: "Location" },
 ];
@@ -19,7 +19,7 @@ const LABEL = "block text-sm font-medium text-slate-700 mb-1.5";
 export default function ReportUnverifiedModal({ onClose, onSave }) {
   const [values, setValues] = useState({
     assetCode: "",
-    assetName: "",
+    assetDescription: "",
     user: "",
     location: "",
     remarks: "",

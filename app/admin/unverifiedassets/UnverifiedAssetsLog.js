@@ -46,7 +46,7 @@ export default function UnverifiedAssetsLog({ reports }) {
   }
 
   function handleDeleted(report) {
-    setNotice(`"${report.assetName}" deleted.`);
+    setNotice(`"${report.assetDescription}" deleted.`);
     setDeleting(null);
     router.refresh(); // reload the list from the database
   }
@@ -94,7 +94,7 @@ export default function UnverifiedAssetsLog({ reports }) {
               <thead>
                 <tr className="bg-slate-50/80 border-b border-slate-200">
                   <th className={`${thClass} text-left px-6`}>Asset Code</th>
-                  <th className={`${thClass} text-left px-4`}>Asset Name</th>
+                  <th className={`${thClass} text-left px-4`}>Asset Description</th>
                   <th className={`${thClass} text-left px-4`}>User</th>
                   <th className={`${thClass} text-left px-4`}>Location</th>
                   <th className={`${thClass} text-left px-4`}>Date of Scan</th>
@@ -114,7 +114,7 @@ export default function UnverifiedAssetsLog({ reports }) {
                       {report.assetCode}
                     </td>
                     <td className="px-4 py-3.5 text-sm font-semibold text-slate-900 min-w-[10rem] [overflow-wrap:anywhere]">
-                      {report.assetName}
+                      {report.assetDescription}
                     </td>
                     <td className={`${tdClass} min-w-[7rem]`}>{report.user}</td>
                     <td className={`${tdClass} min-w-[7rem]`}>{report.location}</td>
@@ -216,7 +216,7 @@ function DeleteReportModal({ report, onClose, onDeleted }) {
         )}
         <p className="text-sm text-slate-700 [overflow-wrap:anywhere]">
           Delete the record for{" "}
-          <span className="font-semibold text-slate-900">{report.assetName}</span>? This
+          <span className="font-semibold text-slate-900">{report.assetDescription}</span>? This
           can&apos;t be undone.
         </p>
       </div>

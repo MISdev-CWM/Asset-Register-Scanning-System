@@ -7,7 +7,7 @@ import LogoutButton from "@/components/LogoutButton";
 import DivisionForm from "./DivisionForm";
 
 export const metadata = {
-  title: "Choose Division | CWM Asset Register",
+  title: "Choose Location | CWM Asset Register",
 };
 
 

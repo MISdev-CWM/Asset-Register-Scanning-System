@@ -19,7 +19,7 @@ export default async function UnverifiedAssetsPage() {
   const reports = docs.map((doc) => ({
     id: doc._id.toString(),
     assetCode: doc.assetCode ?? "", // missing on older reports
-    assetName: doc.assetName,
+    assetDescription: doc.assetDescription,
     user: doc.user,
     location: doc.location,
     remarks: doc.remarks,

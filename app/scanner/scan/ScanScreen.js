@@ -245,7 +245,7 @@ export default function ScanScreen({ division, assets, lastSubmitted }) {
           {/* In phones, the button sits below the division */}
           <div className="flex flex-col items-start sm:flex-row sm:items-center gap-2 min-w-0 text-sm font-medium text-slate-700">
             <div className="flex items-center gap-2 min-w-0 max-w-full">
-              <span className="shrink-0">Division:</span>
+              <span className="shrink-0">Location:</span>
               <span
                 className="bg-slate-100 rounded-lg px-3 py-1.5 font-semibold text-slate-900 truncate"
                 title={division}
@@ -259,7 +259,7 @@ export default function ScanScreen({ division, assets, lastSubmitted }) {
               disabled={changingDivision || clearing || confirming}
               className="btn-secondary shrink-0 px-2 py-1 text-xs"
             >
-              Change Division
+              Change Location
             </button>
           </div>
           <div className="shrink-0">
@@ -329,7 +329,7 @@ export default function ScanScreen({ division, assets, lastSubmitted }) {
                         Asset Code
                       </th>
                       <th className="text-left text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3 whitespace-nowrap">
-                        Asset Name
+                        Asset Description
                       </th>
                       <th className="text-center text-xs font-semibold text-slate-500 uppercase tracking-wider px-4 py-3 whitespace-nowrap">
                         Scanned
@@ -352,7 +352,7 @@ export default function ScanScreen({ division, assets, lastSubmitted }) {
                           </button>
                         </td>
                         <td className="px-4 py-3.5 text-sm text-slate-700 min-w-[12rem]">
-                          {asset.assetName}
+                          {asset.assetDescription}
                         </td>
                         <td className="px-4 py-3.5 text-center whitespace-nowrap">
                           {asset.scanned ? (
@@ -436,7 +436,7 @@ export default function ScanScreen({ division, assets, lastSubmitted }) {
                   </span>
                 </dd>
               </div>
-              <Detail label="Asset Name" value={modal.asset.assetName} />
+              <Detail label="Asset Description" value={modal.asset.assetDescription} />
               <div className="grid grid-cols-2 gap-4">
                 <Detail label="Asset Class" value={modal.asset.assetClass} />
                 <Detail label="Asset Class Name" value={modal.asset.className} />
@@ -489,7 +489,7 @@ export default function ScanScreen({ division, assets, lastSubmitted }) {
                 </span>
               </dd>
             </div>
-            <Detail label="Asset Name" value={modal.asset.assetName} />
+            <Detail label="Asset Description" value={modal.asset.assetDescription} />
             <Detail label="User" value={modal.asset.user} />
             <Detail label="Location" value={modal.asset.location} />
           </dl>

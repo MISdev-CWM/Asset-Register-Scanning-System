@@ -275,13 +275,13 @@ export default function AssetRecords({ initial, hasRecords }) {
               </div>
               <div>
                 <label htmlFor="search-name" className="text-xs font-semibold text-slate-600">
-                  Asset Name
+                  Asset Description
                 </label>
                 <input
                   id="search-name"
                   type="search"
                   className="input mt-1"
-                  placeholder="Search asset name"
+                  placeholder="Search asset description"
                   maxLength={SEARCH_MAX_LENGTH}
                   autoComplete="off"
                   value={nameSearch}
@@ -418,7 +418,7 @@ export default function AssetRecords({ initial, hasRecords }) {
                         <AssetClass row={row} />
                       </td>
                       <td className="px-3 py-3.5 text-sm text-slate-700">
-                        {row.assetName}
+                        {row.assetDescription}
                       </td>
                       <td className="px-3 py-3.5 text-sm text-slate-700 whitespace-nowrap">
                         {row.capitalizedOn}
