@@ -21,8 +21,7 @@ const COMPONENTS = { finder: false };
 const STYLES = { container: { width: "100%", height: "100%" } };
 
 const ALLOW_CAMERA =
-  "To allow it on an iPhone (Safari): tap “aA” in the address bar, then Website Settings > Camera > Allow.\n\n" +
-  "On Android (Chrome): tap the icon to the left of the address, then Permissions > Camera > Allow. " +
+  "Please change permission settings to allow camera access." +
   "Then tap Try Again.";
 
 // Error message to be displayed for each IScannerError from the library.
