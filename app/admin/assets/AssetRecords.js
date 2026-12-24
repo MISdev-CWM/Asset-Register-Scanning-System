@@ -127,6 +127,7 @@ export default function AssetRecords({ initial, hasRecords }) {
   const [exporting, setExporting] = useState(false); // Export modal open
   const [codeSearch, setCodeSearch] = useState("");
   const [nameSearch, setNameSearch] = useState("");
+  const [textSearch, setTextSearch] = useState(""); 
   const [statusFilter, setStatusFilter] = useState(""); // "", "ACTIVE" or "INACTIVE"
   const [remarksOnly, setRemarksOnly] = useState(false); // only assets with remarks
   const [inactiveOnly, setInactiveOnly] = useState(false); // only assets marked as now inactive
@@ -144,6 +145,7 @@ export default function AssetRecords({ initial, hasRecords }) {
     setHistoryRow(null);
     setCodeSearch("");
     setNameSearch("");
+    setTextSearch("");
     setStatusFilter("");
     setRemarksOnly(false);
     setInactiveOnly(false);
@@ -158,6 +160,7 @@ export default function AssetRecords({ initial, hasRecords }) {
       const params = new URLSearchParams({ page: String(page), include: "history" });
       if (search.code) params.set("code", search.code);
       if (search.name) params.set("name", search.name);
+      if (search.q) params.set("q", search.q);
       if (search.status) params.set("status", search.status);
       if (search.remarks) params.set("remarks", "1");
       if (search.inactive) params.set("inactive", "1");
@@ -176,13 +179,14 @@ export default function AssetRecords({ initial, hasRecords }) {
     }
   }
 
-  // Typing searches 300 ms after the admin stops (delay 300); the status drop-down and the checkboxes search straight away.
+  // Typing searches 300 ms after the admin stops
+  // Status drop-down and the checkboxes search straight away.
   function search(
-    { code, name, status, remarks = remarksOnly, inactive = inactiveOnly },
+    { code, name, q = textSearch, status, remarks = remarksOnly, inactive = inactiveOnly },
     delay
   ) {
     clearTimeout(searchTimer.current);
-    const filters = { code: code.trim(), name: name.trim(), status, remarks, inactive };
+    const filters = { code: code.trim(), name: name.trim(), q: q.trim(), status, remarks, inactive };
     if (delay) {
       searchTimer.current = setTimeout(() => goTo(1, "search", filters), delay);
     } else {
@@ -193,16 +197,18 @@ export default function AssetRecords({ initial, hasRecords }) {
   function clearSearch() {
     setCodeSearch("");
     setNameSearch("");
+    setTextSearch("");
     setStatusFilter("");
     setRemarksOnly(false);
     setInactiveOnly(false);
-    search({ code: "", name: "", status: "", remarks: false, inactive: false }, 0);
+    search({ code: "", name: "", q: "", status: "", remarks: false, inactive: false }, 0);
   }
 
   const { rows, page, totalPages, totalRows, stats } = data;
   const activeSearch = {
     code: "",
     name: "",
+    q: "",
     status: "",
     remarks: false,
     inactive: false,
@@ -211,6 +217,7 @@ export default function AssetRecords({ initial, hasRecords }) {
   const searching = Boolean(
     activeSearch.code ||
       activeSearch.name ||
+      activeSearch.q ||
       activeSearch.status ||
       activeSearch.remarks ||
       activeSearch.inactive
@@ -218,7 +225,7 @@ export default function AssetRecords({ initial, hasRecords }) {
   // The count goes under the filter the admin changed last, or under another one in use if that one is now empty.
   const countUnder = activeSearch[lastTyped]
     ? lastTyped
-    : ["code", "name", "status", "remarks", "inactive"].find((key) => activeSearch[key]);
+    : ["code", "name", "q", "status", "remarks", "inactive"].find((key) => activeSearch[key]);
   const matchCount = searching && (
     <p className="text-xs text-emerald-600 mt-1">
       {count(totalRows)} matching {totalRows === 1 ? "asset" : "assets"}
@@ -300,6 +307,29 @@ export default function AssetRecords({ initial, hasRecords }) {
             */}
 
             <div className="px-6 py-4 border-b border-slate-100 flex flex-wrap items-start gap-x-8 gap-y-3">
+              <div className="w-full sm:w-[calc(50ch+3rem)] max-w-full">
+                <label htmlFor="search-text" className="text-xs font-semibold text-slate-600">
+                  Asset Code or Description:
+                </label>
+                <input
+                  id="search-text"
+                  type="search"
+                  className="input mt-1"
+                  placeholder="Enter the asset code or description"
+                  maxLength={SEARCH_MAX_LENGTH}
+                  autoComplete="off"
+                  value={textSearch}
+                  onChange={(e) => {
+                    setTextSearch(e.target.value);
+                    setLastTyped("q");
+                    search(
+                      { code: codeSearch, name: nameSearch, q: e.target.value, status: statusFilter },
+                      300
+                    );
+                  }}
+                />
+                {countUnder === "q" && matchCount}
+              </div>
               <div className="w-full sm:w-48">
                 <label htmlFor="filter-status" className="text-xs font-semibold text-slate-600">
                   Status
@@ -371,7 +401,7 @@ export default function AssetRecords({ initial, hasRecords }) {
               </div>
               <button
                 type="button"
-                className="btn-secondary px-3 py-1.5 text-sm sm:mt-6"
+                className="btn-secondary px-3 py-1.5 text-sm sm:mt-6 sm:ml-auto"
                 onClick={clearSearch}
               >
                 Clear filters

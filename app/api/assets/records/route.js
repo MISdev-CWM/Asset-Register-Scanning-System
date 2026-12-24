@@ -24,7 +24,12 @@ export async function GET(request) {
  
   const code = (params.get("code") ?? "").trim();
   const name = (params.get("name") ?? "").trim();
-  if (code.length > SEARCH_MAX_LENGTH || name.length > SEARCH_MAX_LENGTH) {
+  const q = (params.get("q") ?? "").trim(); // asset code or description
+  if (
+    code.length > SEARCH_MAX_LENGTH ||
+    name.length > SEARCH_MAX_LENGTH ||
+    q.length > SEARCH_MAX_LENGTH
+  ) {
     return jsonError("Search text is too long.", 400);
   }
   const status = params.get("status") ?? "";
@@ -44,7 +49,7 @@ export async function GET(request) {
 
   const data = await getAssetRecords(Number(pageText), {
     includeHistory: include === "history",
-    search: { code, name, status, remarks: remarks === "1", inactive: inactive === "1" },
+    search: { code, name, q, status, remarks: remarks === "1", inactive: inactive === "1" },
   });
   return Response.json(data);
 }
