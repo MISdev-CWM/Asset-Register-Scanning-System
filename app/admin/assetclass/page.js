@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
-import { assetclass, liveregister } from "@/lib/collections";
+import { assetclass, COLLECTIONS, liveregister } from "@/lib/collections";
 import { toPublicClass } from "@/lib/assetClasses";
 import AssetClassManager from "./AssetClassManager";
 
@@ -15,9 +15,19 @@ export default async function AssetClassPage() {
   const col = await assetclass();
   const [list, counts] = await Promise.all([
     col.find({}).sort({ assetClass: 1 }).toArray(),
-    // How many live register assets use each class (shown before an edit or delete changes them).
+    // How many assets use each class
     (await liveregister())
-      .aggregate([{ $group: { _id: "$assetClass", n: { $sum: 1 } } }])
+      .aggregate([
+        { $project: { _id: 0, assetCode: 1, assetClass: 1 } },
+        {
+          $unionWith: {
+            coll: COLLECTIONS.assetlocation,
+            pipeline: [{ $project: { _id: 0, assetCode: 1, assetClass: 1 } }],
+          },
+        },
+        { $group: { _id: { assetClass: "$assetClass", assetCode: "$assetCode" } } },
+        { $group: { _id: "$_id.assetClass", n: { $sum: 1 } } },
+      ])
       .toArray(),
   ]);
   const countOf = new Map(counts.map((c) => [c._id, c.n]));

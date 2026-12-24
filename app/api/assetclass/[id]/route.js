@@ -25,13 +25,20 @@ async function withTransaction(work) {
   }
 }
 
-// Moves every live register asset with the class code `from` to `to`.
-// Returns the number of assets changed, the count shown to the admin.
+// The collections whose assets carry an asset class code.
+const CLASS_COLLECTIONS = [COLLECTIONS.liveregister, COLLECTIONS.assetlocation];
+
+// Moves every asset to the new class and returns the number of assets changed.
 async function moveAssets(db, session, from, to) {
-  const { modifiedCount } = await db
-    .collection(COLLECTIONS.liveregister)
-    .updateMany({ assetClass: from }, { $set: { assetClass: to } }, { session });
-  return modifiedCount;
+  const codes = new Set();
+  for (const name of CLASS_COLLECTIONS) {
+    const col = db.collection(name);
+    for (const code of await col.distinct("assetCode", { assetClass: from }, { session })) {
+      codes.add(code);
+    }
+    await col.updateMany({ assetClass: from }, { $set: { assetClass: to } }, { session });
+  }
+  return codes.size;
 }
 
 async function readId(params) {
