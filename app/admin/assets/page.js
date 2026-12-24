@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { getDb } from "@/lib/mongodb";
 import { COLLECTIONS, importinfo } from "@/lib/collections";
-import { getAssetRecords } from "@/lib/assetRecords";
+import { getAssetRecords, getFilterOptions } from "@/lib/assetRecords";
 import ImportCard from "./ImportCard";
 import AssetRecords from "./AssetRecords";
 
@@ -41,9 +41,10 @@ export default async function AssetsPage() {
   const session = await getSession();
   if (!session || session.role !== "admin") redirect("/login");
 
-  const [lastImports, records] = await Promise.all([
+  const [lastImports, records, filterOptions] = await Promise.all([
     loadLastImports(),
     getAssetRecords(1, { includeHistory: true }),
+    getFilterOptions(),
   ]);
 
   return (
@@ -56,6 +57,7 @@ export default async function AssetsPage() {
       </div>
       <AssetRecords
         initial={records}
+        filterOptions={filterOptions}
         hasRecords={lastImports.liveregister.count > 0}
       />
     </div>

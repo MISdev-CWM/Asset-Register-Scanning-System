@@ -118,39 +118,82 @@ function ScanDatesModal({ row, onClose }) {
   );
 }
 
-export default function AssetRecords({ initial, hasRecords }) {
+// The drop-down filters
+const DROPDOWN_FIELDS = ["assetClass", "companyCode", "plant", "location", "division", "user"];
+const DROPDOWN_LABELS = {
+  assetClass: "Asset Class",
+  companyCode: "Company Code",
+  plant: "Plant",
+  location: "Location",
+  division: "Division",
+  user: "User of Asset",
+};
+
+const NO_FILTERS = {
+  code: "",
+  name: "",
+  q: "", // asset code or description
+  status: "", // "", "ACTIVE" or "INACTIVE"
+  remarks: false, // only assets with remarks
+  inactive: false, // only assets marked as now inactive
+  ...Object.fromEntries(DROPDOWN_FIELDS.map((field) => [field, null])),
+};
+
+function inUse(key, value) {
+  return DROPDOWN_FIELDS.includes(key) ? value != null : Boolean(value);
+}
+
+// <select> values are strings: "" is All, anything else is the JSON of the value.
+const WIDE_DROPDOWNS = ["location", "division", "user"];
+
+function FilterSelect({ field, value, options, onChange, children }) {
+  const blankLabel = field === "assetClass" ? "NO CLASS" : "(Blank)";
+  const width = WIDE_DROPDOWNS.includes(field) ? "sm:w-[calc(42ch+3rem)]" : "sm:w-48";
+  return (
+    <div className={`w-full ${width} max-w-full`}>
+      <label htmlFor={`filter-${field}`} className="text-xs font-semibold text-slate-600">
+        {DROPDOWN_LABELS[field]}
+      </label>
+      <select
+        id={`filter-${field}`}
+        className="input mt-1"
+        value={value == null ? "" : JSON.stringify(value)}
+        onChange={(e) => onChange(e.target.value === "" ? null : JSON.parse(e.target.value))}
+      >
+        <option value="">All</option>
+        {options.map((option) => (
+          <option key={option} value={JSON.stringify(option)}>
+            {option === "" ? blankLabel : option}
+          </option>
+        ))}
+      </select>
+      {children}
+    </div>
+  );
+}
+
+export default function AssetRecords({ initial, filterOptions, hasRecords }) {
   const [data, setData] = useState(initial);
   const [shownInitial, setShownInitial] = useState(initial);
   const [loading, setLoading] = useState(null); // "previous" and "next" buttons
   const [error, setError] = useState("");
   const [historyRow, setHistoryRow] = useState(null);
   const [exporting, setExporting] = useState(false); // Export modal open
-  const [codeSearch, setCodeSearch] = useState("");
-  const [nameSearch, setNameSearch] = useState("");
-  const [textSearch, setTextSearch] = useState(""); 
-  const [statusFilter, setStatusFilter] = useState(""); // "", "ACTIVE" or "INACTIVE"
-  const [remarksOnly, setRemarksOnly] = useState(false); // only assets with remarks
-  const [inactiveOnly, setInactiveOnly] = useState(false); // only assets marked as now inactive
+  const [filters, setFilters] = useState(NO_FILTERS);
   const [lastTyped, setLastTyped] = useState("code");
   const panelRef = useRef(null);
   const requestRef = useRef(0); // ignores replies to older requests
   const searchTimer = useRef(null);
 
-  // After an import the server sends a fresh, unsearched page 1, so the search boxes are emptied too.
+  // After an import the server sends a fresh, unsearched page 1, so the filters are emptied too.
   if (initial !== shownInitial) {
     setShownInitial(initial);
     setData(initial);
     setLoading(null);
     setError("");
     setHistoryRow(null);
-    setCodeSearch("");
-    setNameSearch("");
-    setTextSearch("");
-    setStatusFilter("");
-    setRemarksOnly(false);
-    setInactiveOnly(false);
+    setFilters(NO_FILTERS);
   }
-
 
   async function goTo(page, which, search) {
     const request = ++requestRef.current;
@@ -164,6 +207,9 @@ export default function AssetRecords({ initial, hasRecords }) {
       if (search.status) params.set("status", search.status);
       if (search.remarks) params.set("remarks", "1");
       if (search.inactive) params.set("inactive", "1");
+      for (const field of DROPDOWN_FIELDS) {
+        if (search[field] != null) params.set(field, search[field]);
+      }
       const res = await fetch(`/api/assets/records?${params}`);
       const body = await res.json().catch(() => ({}));
       if (request !== requestRef.current) return;
@@ -179,57 +225,50 @@ export default function AssetRecords({ initial, hasRecords }) {
     }
   }
 
-  // Typing searches 300 ms after the admin stops
-  // Status drop-down and the checkboxes search straight away.
-  function search(
-    { code, name, q = textSearch, status, remarks = remarksOnly, inactive = inactiveOnly },
-    delay
-  ) {
+  //Typing searches 300 ms after the admin stops typing
+  // Drop-downs and checkboxes search straight away (delay 0).
+  function setFilter(key, value, delay) {
+    const next = { ...filters, [key]: value };
+    setFilters(next);
+    setLastTyped(key);
     clearTimeout(searchTimer.current);
-    const filters = { code: code.trim(), name: name.trim(), q: q.trim(), status, remarks, inactive };
+    const search = { ...next, code: next.code.trim(), name: next.name.trim(), q: next.q.trim() };
     if (delay) {
-      searchTimer.current = setTimeout(() => goTo(1, "search", filters), delay);
+      searchTimer.current = setTimeout(() => goTo(1, "search", search), delay);
     } else {
-      goTo(1, "search", filters);
+      goTo(1, "search", search);
     }
   }
 
   function clearSearch() {
-    setCodeSearch("");
-    setNameSearch("");
-    setTextSearch("");
-    setStatusFilter("");
-    setRemarksOnly(false);
-    setInactiveOnly(false);
-    search({ code: "", name: "", q: "", status: "", remarks: false, inactive: false }, 0);
+    clearTimeout(searchTimer.current);
+    setFilters(NO_FILTERS);
+    goTo(1, "search", NO_FILTERS);
   }
 
   const { rows, page, totalPages, totalRows, stats } = data;
-  const activeSearch = {
-    code: "",
-    name: "",
-    q: "",
-    status: "",
-    remarks: false,
-    inactive: false,
-    ...data.search,
-  };
-  const searching = Boolean(
-    activeSearch.code ||
-      activeSearch.name ||
-      activeSearch.q ||
-      activeSearch.status ||
-      activeSearch.remarks ||
-      activeSearch.inactive
-  );
+  const activeSearch = { ...NO_FILTERS, ...data.search };
+  const filterKeys = Object.keys(NO_FILTERS);
+  const searching = filterKeys.some((key) => inUse(key, activeSearch[key]));
   // The count goes under the filter the admin changed last, or under another one in use if that one is now empty.
-  const countUnder = activeSearch[lastTyped]
+  const countUnder = inUse(lastTyped, activeSearch[lastTyped])
     ? lastTyped
-    : ["code", "name", "q", "status", "remarks", "inactive"].find((key) => activeSearch[key]);
+    : filterKeys.find((key) => inUse(key, activeSearch[key]));
   const matchCount = searching && (
     <p className="text-xs text-emerald-600 mt-1">
       {count(totalRows)} matching {totalRows === 1 ? "asset" : "assets"}
     </p>
+  );
+  const dropdown = (field) => (
+    <FilterSelect
+      key={field}
+      field={field}
+      value={filters[field]}
+      options={filterOptions[field]}
+      onChange={(value) => setFilter(field, value, 0)}
+    >
+      {countUnder === field && matchCount}
+    </FilterSelect>
   );
 
   return (
@@ -273,12 +312,8 @@ export default function AssetRecords({ initial, hasRecords }) {
                   placeholder="Search asset code"
                   maxLength={SEARCH_MAX_LENGTH}
                   autoComplete="off"
-                  value={codeSearch}
-                  onChange={(e) => {
-                    setCodeSearch(e.target.value);
-                    setLastTyped("code");
-                    search({ code: e.target.value, name: nameSearch, status: statusFilter }, 300);
-                  }}
+                  value={filters.code}
+                  onChange={(e) => setFilter("code", e.target.value, 300)}
                 />
                 {countUnder === "code" && matchCount}
               </div>
@@ -293,12 +328,8 @@ export default function AssetRecords({ initial, hasRecords }) {
                   placeholder="Search asset description"
                   maxLength={SEARCH_MAX_LENGTH}
                   autoComplete="off"
-                  value={nameSearch}
-                  onChange={(e) => {
-                    setNameSearch(e.target.value);
-                    setLastTyped("name");
-                    search({ code: codeSearch, name: e.target.value, status: statusFilter }, 300);
-                  }}
+                  value={filters.name}
+                  onChange={(e) => setFilter("name", e.target.value, 300)}
                 />
                 {countUnder === "name" && matchCount}
               </div>
@@ -318,18 +349,12 @@ export default function AssetRecords({ initial, hasRecords }) {
                   placeholder="Enter the asset code or description"
                   maxLength={SEARCH_MAX_LENGTH}
                   autoComplete="off"
-                  value={textSearch}
-                  onChange={(e) => {
-                    setTextSearch(e.target.value);
-                    setLastTyped("q");
-                    search(
-                      { code: codeSearch, name: nameSearch, q: e.target.value, status: statusFilter },
-                      300
-                    );
-                  }}
+                  value={filters.q}
+                  onChange={(e) => setFilter("q", e.target.value, 300)}
                 />
                 {countUnder === "q" && matchCount}
               </div>
+              {dropdown("assetClass")}
               <div className="w-full sm:w-48">
                 <label htmlFor="filter-status" className="text-xs font-semibold text-slate-600">
                   Status
@@ -337,12 +362,8 @@ export default function AssetRecords({ initial, hasRecords }) {
                 <select
                   id="filter-status"
                   className="input mt-1"
-                  value={statusFilter}
-                  onChange={(e) => {
-                    setStatusFilter(e.target.value);
-                    setLastTyped("status");
-                    search({ code: codeSearch, name: nameSearch, status: e.target.value }, 0);
-                  }}
+                  value={filters.status}
+                  onChange={(e) => setFilter("status", e.target.value, 0)}
                 >
                   <option value="">All</option>
                   <option value="ACTIVE">Active</option>
@@ -350,54 +371,32 @@ export default function AssetRecords({ initial, hasRecords }) {
                 </select>
                 {countUnder === "status" && matchCount}
               </div>
-              {/* sm:mt-8 lines the checkboxes up with the drop-down */}
-              <div className="sm:mt-8">
-                <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    className="w-4 h-4 accent-brand-600"
-                    checked={remarksOnly}
-                    onChange={(e) => {
-                      setRemarksOnly(e.target.checked);
-                      setLastTyped("remarks");
-                      search(
-                        {
-                          code: codeSearch,
-                          name: nameSearch,
-                          status: statusFilter,
-                          remarks: e.target.checked,
-                        },
-                        0
-                      );
-                    }}
-                  />
-                  Only show assets with remarks
-                </label>
-                {countUnder === "remarks" && matchCount}
-              </div>
-              <div className="sm:mt-8">
-                <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    className="w-4 h-4 accent-brand-600"
-                    checked={inactiveOnly}
-                    onChange={(e) => {
-                      setInactiveOnly(e.target.checked);
-                      setLastTyped("inactive");
-                      search(
-                        {
-                          code: codeSearch,
-                          name: nameSearch,
-                          status: statusFilter,
-                          inactive: e.target.checked,
-                        },
-                        0
-                      );
-                    }}
-                  />
-                  Only show assets that need to be changed to inactive
-                </label>
-                {countUnder === "inactive" && matchCount}
+              {DROPDOWN_FIELDS.filter((field) => field !== "assetClass").map(dropdown)}
+              <div className="sm:mt-8 flex flex-col sm:flex-row gap-x-8 gap-y-3">
+                <div>
+                  <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer whitespace-nowrap">
+                    <input
+                      type="checkbox"
+                      className="w-4 h-4 accent-brand-600"
+                      checked={filters.remarks}
+                      onChange={(e) => setFilter("remarks", e.target.checked, 0)}
+                    />
+                    Only show assets with remarks
+                  </label>
+                  {countUnder === "remarks" && matchCount}
+                </div>
+                <div>
+                  <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700 cursor-pointer whitespace-nowrap">
+                    <input
+                      type="checkbox"
+                      className="w-4 h-4 accent-brand-600"
+                      checked={filters.inactive}
+                      onChange={(e) => setFilter("inactive", e.target.checked, 0)}
+                    />
+                    Only show assets that need to be changed to inactive
+                  </label>
+                  {countUnder === "inactive" && matchCount}
+                </div>
               </div>
               <button
                 type="button"

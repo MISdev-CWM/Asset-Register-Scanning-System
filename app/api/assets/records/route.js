@@ -1,6 +1,8 @@
 import { requireRole } from "@/lib/auth";
 import { jsonError } from "@/lib/api";
 import {
+  FILTER_FIELDS,
+  FILTER_MAX_LENGTH,
   getAssetRecords,
   SEARCH_MAX_LENGTH,
   STATUS_FILTERS,
@@ -47,9 +49,27 @@ export async function GET(request) {
     return jsonError("Invalid inactive.", 400);
   }
 
+  // Drop-downs
+  const fields = {};
+  for (const field of FILTER_FIELDS) {
+    const value = params.get(field);
+    if (value !== null && value.length > FILTER_MAX_LENGTH) {
+      return jsonError("Filter value is too long.", 400);
+    }
+    fields[field] = value;
+  }
+
   const data = await getAssetRecords(Number(pageText), {
     includeHistory: include === "history",
-    search: { code, name, q, status, remarks: remarks === "1", inactive: inactive === "1" },
+    search: {
+      code,
+      name,
+      q,
+      status,
+      remarks: remarks === "1",
+      inactive: inactive === "1",
+      ...fields,
+    },
   });
   return Response.json(data);
 }
