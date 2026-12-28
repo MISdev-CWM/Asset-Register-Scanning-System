@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Modal from "@/components/Modal";
 import { formatDate, formatTime } from "@/lib/format";
 import ExportModal from "./ExportModal";
+import FilterSearch from "./FilterSearch";
 
 const SEARCH_MAX_LENGTH = 100; // Same limit as the API 
 
@@ -118,7 +119,7 @@ function ScanDatesModal({ row, onClose }) {
   );
 }
 
-// The drop-down filters
+// The drop-down filters. 
 const DROPDOWN_FIELDS = ["assetClass", "companyCode", "plant", "location", "division", "user"];
 const DROPDOWN_LABELS = {
   assetClass: "Asset Class",
@@ -128,6 +129,7 @@ const DROPDOWN_LABELS = {
   division: "Division",
   user: "User of Asset",
 };
+const SEARCH_FIELDS = ["location", "division", "user"];
 
 const NO_FILTERS = {
   code: "",
@@ -144,13 +146,10 @@ function inUse(key, value) {
 }
 
 // <select> values are strings: "" is All, anything else is the JSON of the value.
-const WIDE_DROPDOWNS = ["location", "division", "user"];
-
 function FilterSelect({ field, value, options, onChange, children }) {
   const blankLabel = field === "assetClass" ? "NO CLASS" : "(Blank)";
-  const width = WIDE_DROPDOWNS.includes(field) ? "sm:w-[calc(42ch+3rem)]" : "sm:w-48";
   return (
-    <div className={`w-full ${width} max-w-full`}>
+    <div className="w-full sm:w-48">
       <label htmlFor={`filter-${field}`} className="text-xs font-semibold text-slate-600">
         {DROPDOWN_LABELS[field]}
       </label>
@@ -259,17 +258,24 @@ export default function AssetRecords({ initial, filterOptions, hasRecords }) {
       {count(totalRows)} matching {totalRows === 1 ? "asset" : "assets"}
     </p>
   );
-  const dropdown = (field) => (
-    <FilterSelect
-      key={field}
-      field={field}
-      value={filters[field]}
-      options={filterOptions[field]}
-      onChange={(value) => setFilter(field, value, 0)}
-    >
-      {countUnder === field && matchCount}
-    </FilterSelect>
-  );
+  const dropdown = (field) => {
+    const props = {
+      value: filters[field],
+      options: filterOptions[field],
+      onChange: (value) => setFilter(field, value, 0),
+      children: countUnder === field && matchCount,
+    };
+    return SEARCH_FIELDS.includes(field) ? (
+      <FilterSearch
+        key={field}
+        id={`filter-${field}`}
+        label={DROPDOWN_LABELS[field]}
+        {...props}
+      />
+    ) : (
+      <FilterSelect key={field} field={field} {...props} />
+    );
+  };
 
   return (
     <div className="space-y-8">
@@ -278,9 +284,10 @@ export default function AssetRecords({ initial, filterOptions, hasRecords }) {
         <StatTile label="Active Assets" value={stats.activeAssets} />
       </div>
 
+     
       <div
         ref={panelRef}
-        className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden scroll-mt-24"
+        className="bg-white rounded-xl border border-slate-200 shadow-sm scroll-mt-24"
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h3 className="text-lg font-semibold text-slate-900">Asset Records</h3>
