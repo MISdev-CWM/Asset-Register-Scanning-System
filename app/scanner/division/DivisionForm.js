@@ -4,10 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 
-// The areas whose label contains every typed word (case ignored)
+// The areas whose label contains every typed word; all of them if nothing is typed
 function matchingAreas(areas, query) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return [];
   const matches = [];
   areas.forEach(({ label }, i) => {
     const text = label.toLowerCase();
@@ -28,15 +27,14 @@ export default function DivisionForm({ areas }) {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const shown = choice === null ? matchingAreas(areas, query) : []; // every match
-  const listOpen = open && query.trim() !== "" && choice === null;
+  // Once one is picked, the list shows every area again, so the pick can be changed.
+  const shown = matchingAreas(areas, choice === null ? query : "");
 
-  
   useEffect(() => {
-    if (listOpen && shown.length > 0) {
+    if (open && shown.length > 0) {
       document.getElementById(optionId(active))?.scrollIntoView({ block: "nearest" });
     }
-  }, [active, listOpen, shown.length]);
+  }, [active, open, shown.length]);
 
   if (areas.length === 0) {
     return (
@@ -44,6 +42,12 @@ export default function DivisionForm({ areas }) {
         No locations available.
       </p>
     );
+  }
+
+  function openList() {
+    if (open) return;
+    setActive(choice ?? 0);
+    setOpen(true);
   }
 
   function pick(areaIndex) {
@@ -55,18 +59,18 @@ export default function DivisionForm({ areas }) {
   function handleKeyDown(e) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      if (!listOpen) {
-        setOpen(true);
+      if (!open) {
+        openList();
         return;
       }
       if (shown.length === 0) return;
       const step = e.key === "ArrowDown" ? 1 : -1;
       setActive((i) => (i + step + shown.length) % shown.length);
-    } else if (e.key === "Enter" && listOpen) {
-      // Enter picks the highlighted suggestion instead of submitting.
+    } else if (e.key === "Enter" && open) {
+      
       e.preventDefault();
       if (shown[active] !== undefined) pick(shown[active]);
-    } else if (e.key === "Escape" && listOpen) {
+    } else if (e.key === "Escape" && open) {
       e.preventDefault();
       setOpen(false);
     }
@@ -125,11 +129,11 @@ export default function DivisionForm({ areas }) {
             placeholder="Search for a location"
             autoComplete="off"
             role="combobox"
-            aria-expanded={listOpen}
+            aria-expanded={open}
             aria-controls="division-options"
             aria-autocomplete="list"
             aria-activedescendant={
-              listOpen && shown.length > 0 ? optionId(active) : undefined
+              open && shown.length > 0 ? optionId(active) : undefined
             }
             value={query}
             onChange={(e) => {
@@ -138,13 +142,22 @@ export default function DivisionForm({ areas }) {
               setActive(0);
               setOpen(true);
             }}
-            onFocus={() => setOpen(true)}
+            onFocus={openList}
+            onClick={(e) => {
+              openList();
+              // Selects the picked text, so typing replaces it.
+              if (choice !== null) e.currentTarget.select();
+            }}
             onBlur={() => setOpen(false)}
             onKeyDown={handleKeyDown}
             disabled={submitting}
           />
-          {listOpen && (
-            <div className="absolute z-10 mt-1 w-full bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden">
+          {open && (
+            <div
+              className="absolute z-10 mt-1 w-full bg-white border border-slate-200 rounded-lg shadow-lg overflow-hidden"
+              
+              onMouseDown={(e) => e.preventDefault()}
+            >
               {shown.length === 0 ? (
                 <p className="px-3 py-2.5 text-sm text-slate-500">
                   No matching divisions.
@@ -167,11 +180,7 @@ export default function DivisionForm({ areas }) {
                           ? "bg-brand-50 text-brand-700"
                           : "text-slate-700"
                       }`}
-                      
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        pick(areaIndex);
-                      }}
+                      onClick={() => pick(areaIndex)}
                       onMouseEnter={() => setActive(i)}
                     >
                       {areas[areaIndex].label}
